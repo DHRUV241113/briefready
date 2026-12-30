@@ -1,0 +1,271 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-navy-950 text-slate-100 antialiased selection:bg-teal-500/30 selection:text-teal-200;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  * {
+    @apply border-slate-800/80;
+  }
+}
+
+@layer components {
+  .surface-card {
+    @apply rounded-2xl border border-slate-800/80 bg-navy-900/80 backdrop-blur-sm;
+  }
+
+  .surface-panel {
+    @apply rounded-xl border border-slate-800/80 bg-navy-850/90;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-semibold text-navy-950 shadow-lg shadow-teal-500/20 transition-all hover:bg-teal-400 hover:shadow-teal-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-navy-850 px-4 py-2.5 text-sm font-medium text-slate-200 transition-all hover:border-teal-500/40 hover:bg-navy-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-slate-700/80 bg-navy-950/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-teal-400/70 focus:outline-none focus:ring-2 focus:ring-teal-500/20;
+  }
+}
+
+/* ============================================================================
+   Warm Editorial Light Theme (inspired by AI Studio alabaster studio palette)
+   Activated when <html class="light"> is set by ThemeProvider.
+   ============================================================================ */
+html.light body {
+  background-color: #faf8f4 !important;
+  color: #14233c !important;
+}
+
+html.light .bg-navy-950,
+html.light .bg-navy-950\/90,
+html.light .bg-navy-950\/85,
+html.light .bg-navy-950\/75,
+html.light .bg-navy-950\/70,
+html.light .bg-navy-950\/60,
+html.light .bg-navy-950\/50 {
+  background-color: #faf8f4 !important;
+}
+
+html.light .bg-navy-900,
+html.light .bg-navy-900\/95,
+html.light .bg-navy-900\/90,
+html.light .bg-navy-900\/80,
+html.light .bg-navy-900\/75,
+html.light .bg-navy-900\/70,
+html.light .bg-navy-900\/60,
+html.light .bg-navy-900\/40 {
+  background-color: #ffffff !important;
+}
+
+html.light .bg-navy-850,
+html.light .bg-navy-850\/90,
+html.light .bg-navy-850\/70,
+html.light .bg-navy-800,
+html.light .bg-navy-800\/80 {
+  background-color: #f2efe8 !important;
+}
+
+html.light .bg-slate-800,
+html.light .bg-slate-800\/80,
+html.light .bg-slate-800\/70,
+html.light .bg-slate-800\/60 {
+  background-color: #eae5da !important;
+}
+
+html.light .surface-card {
+  background-color: #ffffff !important;
+  border-color: #ddd7cb !important;
+  box-shadow: 0 1px 2px rgba(20, 35, 60, 0.04);
+}
+
+html.light .surface-panel {
+  background-color: #f2efe8 !important;
+  border-color: #ddd7cb !important;
+}
+
+html.light .input-field {
+  background-color: #ffffff !important;
+  border-color: #cfc8ba !important;
+  color: #14233c !important;
+}
+
+html.light .input-field::placeholder {
+  color: #7c858e !important;
+}
+
+html.light .btn-primary {
+  background-color: #1f6f78 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(31, 111, 120, 0.18) !important;
+}
+
+html.light .btn-primary:hover {
+  background-color: #18575e !important;
+}
+
+html.light .btn-secondary {
+  background-color: #f2efe8 !important;
+  border-color: #d4cdc0 !important;
+  color: #14233c !important;
+}
+
+html.light .btn-secondary:hover {
+  background-color: #eae5da !important;
+  border-color: #1f6f78 !important;
+  color: #14233c !important;
+}
+
+html.light .btn-ghost {
+  color: #364150 !important;
+}
+
+html.light .btn-ghost:hover {
+  background-color: #f2efe8 !important;
+  color: #14233c !important;
+}
+
+html.light .text-white {
+  color: #14233c !important;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1e2a3a !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #5b6573 !important;
+}
+
+html.light .text-slate-500 {
+  color: #6f7782 !important;
+}
+
+html.light .text-teal-200,
+html.light .text-teal-300,
+html.light .text-teal-400 {
+  color: #145e66 !important;
+}
+
+html.light .text-emerald-200,
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #065f46 !important;
+}
+
+html.light .text-amber-100,
+html.light .text-amber-100\/90,
+html.light .text-amber-200,
+html.light .text-amber-300,
+html.light .text-amber-400 {
+  color: #8a5612 !important;
+}
+
+html.light .text-rose-200,
+html.light .text-rose-300,
+html.light .text-rose-400 {
+  color: #9a2f2f !important;
+}
+
+html.light .text-sky-300,
+html.light .text-sky-400 {
+  color: #0b5c8a !important;
+}
+
+html.light .text-violet-300,
+html.light .text-violet-400 {
+  color: #5b3b9e !important;
+}
+
+html.light .border-slate-800,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80,
+html.light .border-slate-800\/70,
+html.light .border-slate-700,
+html.light .border-slate-700\/80 {
+  border-color: #ddd7cb !important;
+}
+
+html.light mark {
+  color: #14233c !important;
+}
+
+html.light .bg-hero-radial {
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% -10%,
+    rgba(31, 111, 120, 0.12),
+    rgba(20, 35, 60, 0.04) 45%,
+    transparent 75%
+  ) !important;
+}
+
+html.light .from-navy-900,
+html.light .via-navy-850 {
+  --tw-gradient-from: #f2efe8 !important;
+  --tw-gradient-via: #ffffff !important;
+  --tw-gradient-to: rgba(31, 111, 120, 0.08) !important;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050b14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #183052;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #24436e;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #f2efe8;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbc4b6;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #b1a898;
+}
+
+/* Print utilities for clean PDF output */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

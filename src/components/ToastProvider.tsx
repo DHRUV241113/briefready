@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={toast.id}
               className={cn(
-                "pointer-events-auto flex items-start gap-3 rounded-xl border bg-navy-900/95 p-3.5 shadow-2xl shadow-black/50 backdrop-blur-md animate-slide-up",
+                "toast-card pointer-events-auto flex items-start gap-3 rounded-xl border bg-navy-900 p-3.5 shadow-2xl shadow-black/50 animate-slide-up",
                 accent
               )}
             >

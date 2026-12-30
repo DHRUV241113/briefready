@@ -114,6 +114,13 @@ html.light .surface-card {
   box-shadow: none;
 }
 
+html.light .toast-card {
+  background-color: #ffffff !important;
+  border-color: #c8c0b2 !important;
+  box-shadow: 0 12px 32px rgba(20, 35, 60, 0.14) !important;
+  opacity: 1 !important;
+}
+
 html.light .surface-panel {
   background-color: #f2efe8 !important;
   border-color: #ddd7cb !important;

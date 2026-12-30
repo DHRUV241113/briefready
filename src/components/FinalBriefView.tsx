@@ -94,19 +94,45 @@ export function FinalBriefView({
 
   const handleDirectPdfDownload = () => {
     try {
-      const filename = downloadBriefPdfFile(brief);
-      showToast(`Downloaded ${filename}`, {
+      // Use a native hidden form POST to /api/export-pdf so browsers receive a
+      // genuine HTTP Content-Type: application/pdf + Content-Disposition: attachment
+      // response. Works reliably on desktop, Android Chrome, iOS Safari, and WebViews
+      // without blob: URLs or blank popup tabs.
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = "/api/export-pdf";
+      form.style.display = "none";
+
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "payload";
+      input.value = JSON.stringify(brief);
+      form.appendChild(input);
+
+      document.body.appendChild(form);
+      form.submit();
+      window.setTimeout(() => form.remove(), 2_000);
+
+      showToast("Downloading PDF...", {
         description: "Multi-page verified project brief with Client Sign-Off block.",
       });
     } catch (err) {
-      console.error("[BriefReady PDF]", err);
-      showToast("Direct PDF download failed", {
-        description:
-          err instanceof Error
-            ? `${err.message} — try Print -> Save as PDF as a fallback.`
-            : "Use Print -> Save as PDF as a fallback.",
-        type: "error",
-      });
+      // Fallback to client-side PDF binary download if native form submit throws
+      try {
+        const filename = downloadBriefPdfFile(brief);
+        showToast(`Downloaded ${filename}`, {
+          description: "Multi-page verified project brief with Client Sign-Off block.",
+        });
+      } catch (fallbackErr) {
+        console.error("[BriefReady PDF]", err, fallbackErr);
+        showToast("Direct PDF download failed", {
+          description:
+            fallbackErr instanceof Error
+              ? `${fallbackErr.message} — try Print -> Save as PDF as a fallback.`
+              : "Use Print -> Save as PDF as a fallback.",
+          type: "error",
+        });
+      }
     }
   };
 

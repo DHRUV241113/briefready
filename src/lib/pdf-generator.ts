@@ -55,7 +55,7 @@ function rgb(hex: string): string {
 }
 
 function wrapLines(text: string, maxChars: number): string[] {
-  const paragraphs = text.replace(/\r\n/g, "\n").split("\n");
+  const paragraphs = String(text ?? "").replace(/\r\n/g, "\n").split("\n");
   const result: string[] = [];
 
   for (const para of paragraphs) {

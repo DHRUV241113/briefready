@@ -519,50 +519,50 @@ export function exportBriefAsPdf(brief: BriefRecord): boolean {
 </body>
 </html>`;
 
-  // Note: passing "noopener" to window.open makes it return null per the HTML spec,
-  // breaking document.write(). Sever opener manually right after opening instead.
-  const printWin = window.open("", "_blank", "width=920,height=720");
-  if (printWin) {
-    try {
-      printWin.opener = null;
-      printWin.document.open();
-      printWin.document.write(html);
-      printWin.document.close();
-      return true;
-    } catch {
-      // Fall through to hidden iframe printing if browser restricted popup access.
-    }
-  }
-
-  // Fallback when popups are blocked: print via a temporary hidden iframe.
+  // Render inside a temporary hidden iframe so browsers never open a blank
+  // white about:blank tab (common on mobile Chrome & popup-blocked desktop tabs).
+  const cleanHtml = html.replace(/<script>[\s\S]*?<\/script>/i, "");
   try {
     const iframe = document.createElement("iframe");
     iframe.style.position = "fixed";
     iframe.style.right = "0";
     iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
+    iframe.style.width = "1px";
+    iframe.style.height = "1px";
+    iframe.style.opacity = "0";
+    iframe.style.pointerEvents = "none";
     iframe.style.border = "0";
     iframe.setAttribute("aria-hidden", "true");
     document.body.appendChild(iframe);
 
-    const frameDoc = iframe.contentWindow?.document;
-    if (!frameDoc) {
-      iframe.remove();
-      return false;
-    }
-    const frameHtml = html.replace(/<script>[\s\S]*?<\/script>/i, "");
-    frameDoc.open();
-    frameDoc.write(frameHtml);
-    frameDoc.close();
-    window.setTimeout(() => {
+    let printed = false;
+    const triggerPrint = () => {
+      if (printed) return;
+      printed = true;
       try {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
+      } catch {
+        // Ignore browser-suppressed print dialog errors
       } finally {
-        window.setTimeout(() => iframe.remove(), 2_000);
+        window.setTimeout(() => iframe.remove(), 3_000);
       }
-    }, 300);
+    };
+
+    iframe.onload = () => window.setTimeout(triggerPrint, 200);
+    if ("srcdoc" in iframe) {
+      iframe.srcdoc = cleanHtml;
+    } else {
+      const frameDoc = iframe.contentWindow?.document;
+      if (!frameDoc) {
+        iframe.remove();
+        return false;
+      }
+      frameDoc.open();
+      frameDoc.write(cleanHtml);
+      frameDoc.close();
+      window.setTimeout(triggerPrint, 300);
+    }
     return true;
   } catch {
     return false;

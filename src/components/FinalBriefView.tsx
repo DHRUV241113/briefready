@@ -6,10 +6,12 @@ import {
   CheckSquare,
   Copy,
   Download,
+  FileCode2,
   FileDown,
   History,
   Lock,
   Plus,
+  Printer,
   Save,
   Sparkles,
   Square,
@@ -19,10 +21,12 @@ import {
 import {
   buildCompleteBriefMarkdown,
   copyToClipboard,
+  downloadJsonFile,
   downloadMarkdownFile,
   exportBriefAsPdf,
   formatQuestionsForCopy,
 } from "@/lib/export";
+import { downloadBriefPdfFile } from "@/lib/pdf-generator";
 import type { BriefRecord, DraftBriefSections } from "@/lib/types";
 import { cn, formatBriefNumber, formatFullDate, generateId } from "@/lib/utils";
 import { ImpactBadge, RequirementStatusBadge } from "./StatusBadge";
@@ -88,16 +92,30 @@ export function FinalBriefView({
     if (ok) showToast(`${title} copied`);
   };
 
-  const handlePdfExport = () => {
+  const handleDirectPdfDownload = () => {
+    try {
+      downloadBriefPdfFile(brief);
+      showToast("PDF downloaded", {
+        description: "Saved verified multi-page project brief with Client Sign-Off block.",
+      });
+    } catch {
+      showToast("Direct PDF download failed", {
+        description: "Use Print View -> Save as PDF as a fallback.",
+        type: "error",
+      });
+    }
+  };
+
+  const handlePrintPreview = () => {
     const opened = exportBriefAsPdf(brief);
     if (!opened) {
       showToast("Popup blocked", {
-        description: "Allow popups for this site to open the print-to-PDF view.",
+        description: "Use Download PDF instead — it works without popups!",
         type: "warning",
       });
     } else {
-      showToast("Print-to-PDF view opened", {
-        description: "Includes Client Sign-Off block. Choose 'Save as PDF'.",
+      showToast("Print preview opened", {
+        description: "Choose 'Save as PDF' in your browser print dialog.",
         type: "info",
       });
     }
@@ -306,13 +324,34 @@ export function FinalBriefView({
               showToast("Markdown brief downloaded");
             }}
             className="btn-secondary py-2 text-xs"
+            title="Download Markdown (.md)"
           >
             <FileDown className="h-3.5 w-3.5" /> .MD
           </button>
           <button
             type="button"
-            onClick={handlePdfExport}
+            onClick={() => {
+              downloadJsonFile(brief);
+              showToast("Structured JSON brief downloaded");
+            }}
+            className="btn-secondary py-2 text-xs"
+            title="Download structured JSON data"
+          >
+            <FileCode2 className="h-3.5 w-3.5" /> .JSON
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintPreview}
+            className="btn-secondary py-2 text-xs"
+            title="Open browser print preview"
+          >
+            <Printer className="h-3.5 w-3.5" /> Print
+          </button>
+          <button
+            type="button"
+            onClick={handleDirectPdfDownload}
             className="btn-primary py-2 text-xs"
+            title="Download verified PDF file directly"
           >
             <Download className="h-3.5 w-3.5" /> Download PDF
           </button>

@@ -14,6 +14,7 @@ import {
   Store,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { DocumentDropzone } from "@/components/DocumentDropzone";
 import { PipelineProgress } from "@/components/PipelineProgress";
 import { useToast } from "@/components/ToastProvider";
 import {
@@ -378,6 +379,33 @@ function AnalyzeFormInner() {
             </div>
           </div>
         </div>
+
+        {/* Document Upload (PDF / DOCX / TXT / MD / EML) */}
+        <DocumentDropzone
+          disabled={submitting}
+          onExtracted={(doc) => {
+            setClientRequest(doc.text.slice(0, MAX_CHARS));
+            setErrorMsg(null);
+            if (!projectHint.trim()) {
+              const cleanedTitle = doc.fileName
+                .replace(/\.[^.]+$/, "")
+                .replace(/[_-]+/g, " ")
+                .trim()
+                .slice(0, 80);
+              if (cleanedTitle.length >= 3) setProjectHint(cleanedTitle);
+            }
+            if (doc.fileType === "eml") setSourceType("email");
+            else if (doc.fileType === "pdf" || doc.fileType === "docx") {
+              setSourceType("notes");
+            }
+            showToast(`Imported ${doc.fileName}`, {
+              description: doc.warnings[0]
+                ? doc.warnings[0]
+                : `${doc.wordCount.toLocaleString()} words loaded — click Generate Verified Brief when ready.`,
+              type: doc.warnings.length > 0 ? "warning" : "success",
+            });
+          }}
+        />
 
         {/* Textarea */}
         <div>

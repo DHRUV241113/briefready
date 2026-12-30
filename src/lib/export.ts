@@ -546,6 +546,33 @@ export function downloadMarkdownFile(brief: BriefRecord): void {
   URL.revokeObjectURL(url);
 }
 
+export function downloadJsonFile(brief: BriefRecord): void {
+  const payload = JSON.stringify(
+    {
+      schemaVersion: "2.0",
+      exportedAt: new Date().toISOString(),
+      generator: "BriefReady by Team 404 Founders",
+      brief,
+    },
+    null,
+    2
+  );
+  const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const slug = brief.projectTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `brief-${formatBriefNumber(brief.briefNumber)}-${slug || "project"}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {

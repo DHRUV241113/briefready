@@ -70,12 +70,15 @@ const WORKFLOW_CASES = [
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-navy-950 text-slate-100">
-      {/* Quiet Single-Line Editorial Top Bar */}
+      {/* Responsive Editorial Top Bar (desktop inline + mobile visible strip) */}
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-navy-950/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-6 py-4">
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
           <Logo href="/" size="lg" editorial />
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex"
+          >
             <a href="#method" className="transition-colors hover:text-teal-400">
               Method
             </a>
@@ -105,16 +108,53 @@ export default function LandingPage() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <ThemeToggleButton compact />
             <Link
               href="/analyze"
-              className="editorial-nav-btn inline-flex items-center gap-1.5 rounded-[3px] bg-teal-500 px-4 py-2 text-sm font-medium text-navy-950 transition-colors hover:bg-teal-400 whitespace-nowrap"
+              className="editorial-nav-btn inline-flex items-center gap-1.5 rounded-[3px] bg-teal-500 px-3 py-2 text-xs font-medium text-navy-950 transition-colors hover:bg-teal-400 whitespace-nowrap sm:px-4 sm:text-sm"
             >
               Open Workspace
             </Link>
           </div>
         </div>
+
+        {/* Mobile Category Navigation Strip — always visible on phones */}
+        <nav
+          aria-label="Mobile categories"
+          className="no-scrollbar flex items-center gap-5 overflow-x-auto border-t border-slate-800/70 px-4 py-2.5 text-xs font-medium text-slate-300 md:hidden"
+        >
+          <a
+            href="#method"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            Method
+          </a>
+          <Link
+            href="/analyze?sample=oakwood"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            Sample Brief
+          </Link>
+          <Link
+            href="/dashboard"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            Dashboard
+          </Link>
+          <Link
+            href="/history"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            Archive
+          </Link>
+          <Link
+            href="/about"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            About
+          </Link>
+        </nav>
       </header>
 
       <main className="mx-auto max-w-[1160px] px-6">
@@ -183,7 +223,10 @@ export default function LandingPage() {
         </section>
 
         {/* Three Disciplined Steps */}
-        <section id="method" className="border-b border-slate-800/80 py-20">
+        <section
+          id="method"
+          className="scroll-mt-28 border-b border-slate-800/80 py-20"
+        >
           <div className="mb-14 max-w-2xl">
             <p className="mb-3 font-mono text-xs tracking-[0.06em] text-slate-400">
               The Clarification Method

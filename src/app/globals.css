@@ -311,6 +311,16 @@ html.light ::-webkit-scrollbar-thumb:hover {
   background: #b1a898;
 }
 
+/* Hide scrollbar while keeping touch scrolling (used on mobile nav strip) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Print utilities for clean PDF output */
 @media print {
   .no-print {

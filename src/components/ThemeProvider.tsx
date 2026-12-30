@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-export type AppTheme = "dark" | "light";
+export type AppTheme = "light" | "dark";
 
 interface ThemeContextValue {
   theme: AppTheme;
@@ -10,22 +10,27 @@ interface ThemeContextValue {
   setTheme: (next: AppTheme) => void;
 }
 
-const STORAGE_KEY = "briefready_theme_v1";
+const STORAGE_KEY = "briefready_theme_v2";
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<AppTheme>("dark");
+  // Default to the calm Warm Editorial Light studio palette
+  const [theme, setThemeState] = useState<AppTheme>("light");
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "light" || saved === "dark") {
+      if (saved === "dark" || saved === "light") {
         setThemeState(saved);
         document.documentElement.classList.toggle("light", saved === "light");
         document.documentElement.style.colorScheme = saved;
+      } else {
+        document.documentElement.classList.add("light");
+        document.documentElement.style.colorScheme = "light";
       }
     } catch {
-      // Ignore storage access issues
+      document.documentElement.classList.add("light");
+      document.documentElement.style.colorScheme = "light";
     }
   }, []);
 
@@ -40,7 +45,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>

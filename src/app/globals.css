@@ -25,33 +25,34 @@
 
 @layer components {
   .surface-card {
-    @apply rounded-2xl border border-slate-800/80 bg-navy-900/80 backdrop-blur-sm;
+    @apply rounded-xl border border-slate-800/80 bg-navy-900/80;
   }
 
   .surface-panel {
-    @apply rounded-xl border border-slate-800/80 bg-navy-850/90;
+    @apply rounded-lg border border-slate-800/80 bg-navy-850/90;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-semibold text-navy-950 shadow-lg shadow-teal-500/20 transition-all hover:bg-teal-400 hover:shadow-teal-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] bg-teal-500 px-5 py-2.5 text-sm font-medium text-navy-950 transition-colors hover:bg-teal-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-navy-850 px-4 py-2.5 text-sm font-medium text-slate-200 transition-all hover:border-teal-500/40 hover:bg-navy-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border border-slate-700/80 bg-navy-850 px-4 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-teal-500/40 hover:bg-navy-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-slate-700/80 bg-navy-950/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-teal-400/70 focus:outline-none focus:ring-2 focus:ring-teal-500/20;
+    @apply w-full rounded-[4px] border border-slate-700/80 bg-navy-950/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-teal-400/70 focus:outline-none focus:ring-2 focus:ring-teal-500/20;
   }
 }
 
 /* ============================================================================
-   Warm Editorial Light Theme (inspired by AI Studio alabaster studio palette)
-   Activated when <html class="light"> is set by ThemeProvider.
+   Warm Editorial Studio Light Theme (Default)
+   Alabaster paper #FAF8F4 · Linen #F2EFE8 · Hairline #DDD7CB
+   Deep slate-navy #14233C · Studio teal #1F6F78
    ============================================================================ */
 html.light body {
   background-color: #faf8f4 !important;
@@ -75,12 +76,14 @@ html.light .bg-navy-900\/80,
 html.light .bg-navy-900\/75,
 html.light .bg-navy-900\/70,
 html.light .bg-navy-900\/60,
-html.light .bg-navy-900\/40 {
+html.light .bg-navy-900\/40,
+html.light .bg-navy-900\/35 {
   background-color: #ffffff !important;
 }
 
 html.light .bg-navy-850,
 html.light .bg-navy-850\/90,
+html.light .bg-navy-850\/80,
 html.light .bg-navy-850\/70,
 html.light .bg-navy-800,
 html.light .bg-navy-800\/80 {
@@ -92,31 +95,32 @@ html.light .bg-slate-800\/80,
 html.light .bg-slate-800\/70,
 html.light .bg-slate-800\/60,
 html.light .bg-slate-700\/60 {
-  background-color: #eae5da !important;
-}
-
-html.light .text-teal-100,
-html.light .text-amber-100,
-html.light .text-rose-100,
-html.light .text-sky-100 {
-  color: #14233c !important;
+  background-color: #ece7dc !important;
 }
 
 html.light .surface-card {
   background-color: #ffffff !important;
   border-color: #ddd7cb !important;
-  box-shadow: 0 1px 2px rgba(20, 35, 60, 0.04);
+  border-radius: 3px;
+  box-shadow: none;
 }
 
 html.light .surface-panel {
   background-color: #f2efe8 !important;
   border-color: #ddd7cb !important;
+  border-radius: 3px;
 }
 
 html.light .input-field {
   background-color: #ffffff !important;
-  border-color: #cfc8ba !important;
+  border-color: #ddd7cb !important;
+  border-radius: 3px;
   color: #14233c !important;
+}
+
+html.light .input-field:focus {
+  border-color: #1f6f78 !important;
+  box-shadow: 0 0 0 2px rgba(31, 111, 120, 0.12) !important;
 }
 
 html.light .input-field::placeholder {
@@ -126,7 +130,8 @@ html.light .input-field::placeholder {
 html.light .btn-primary {
   background-color: #1f6f78 !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(31, 111, 120, 0.18) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
 }
 
 html.light .btn-primary:hover {
@@ -134,24 +139,32 @@ html.light .btn-primary:hover {
 }
 
 html.light .btn-secondary {
-  background-color: #f2efe8 !important;
-  border-color: #d4cdc0 !important;
+  background-color: transparent !important;
+  border-color: #ddd7cb !important;
+  border-radius: 3px !important;
   color: #14233c !important;
 }
 
 html.light .btn-secondary:hover {
-  background-color: #eae5da !important;
-  border-color: #1f6f78 !important;
+  background-color: #f2efe8 !important;
+  border-color: #14233c !important;
   color: #14233c !important;
 }
 
 html.light .btn-ghost {
-  color: #364150 !important;
+  color: #2d3744 !important;
 }
 
 html.light .btn-ghost:hover {
   background-color: #f2efe8 !important;
   color: #14233c !important;
+}
+
+html.light h1,
+html.light h2,
+html.light h3 {
+  font-family: var(--font-newsreader), Georgia, Cambria, serif;
+  color: #14233c;
 }
 
 html.light .text-white {
@@ -164,46 +177,52 @@ html.light .text-slate-200 {
 }
 
 html.light .text-slate-300 {
-  color: #334155 !important;
+  color: #2d3744 !important;
 }
 
 html.light .text-slate-400 {
-  color: #5b6573 !important;
+  color: #626a73 !important;
 }
 
 html.light .text-slate-500 {
   color: #6f7782 !important;
 }
 
+html.light .text-teal-100,
+html.light .text-amber-100,
+html.light .text-rose-100,
+html.light .text-sky-100 {
+  color: #14233c !important;
+}
+
 html.light .text-teal-200,
 html.light .text-teal-300,
 html.light .text-teal-400 {
-  color: #145e66 !important;
+  color: #1f6f78 !important;
 }
 
 html.light .text-emerald-200,
 html.light .text-emerald-300,
 html.light .text-emerald-400 {
-  color: #065f46 !important;
+  color: #1f6f78 !important;
 }
 
-html.light .text-amber-100,
 html.light .text-amber-100\/90,
 html.light .text-amber-200,
 html.light .text-amber-300,
 html.light .text-amber-400 {
-  color: #8a5612 !important;
+  color: #94631e !important;
 }
 
 html.light .text-rose-200,
 html.light .text-rose-300,
 html.light .text-rose-400 {
-  color: #9a2f2f !important;
+  color: #9a3931 !important;
 }
 
 html.light .text-sky-300,
 html.light .text-sky-400 {
-  color: #0b5c8a !important;
+  color: #1c5b7d !important;
 }
 
 html.light .text-violet-300,
@@ -224,20 +243,28 @@ html.light mark {
   color: #14233c !important;
 }
 
+html.light .btn-primary,
+html.light .editorial-nav-btn {
+  color: #ffffff !important;
+}
+
+html.light .editorial-nav-btn {
+  background-color: #14233c !important;
+}
+
+html.light .editorial-nav-btn:hover {
+  background-color: #1f6f78 !important;
+}
+
 html.light .bg-hero-radial {
-  background-image: radial-gradient(
-    ellipse 80% 50% at 50% -10%,
-    rgba(31, 111, 120, 0.12),
-    rgba(20, 35, 60, 0.04) 45%,
-    transparent 75%
-  ) !important;
+  background-image: none !important;
 }
 
 html.light .from-navy-900,
 html.light .via-navy-850 {
   --tw-gradient-from: #f2efe8 !important;
   --tw-gradient-via: #ffffff !important;
-  --tw-gradient-to: rgba(31, 111, 120, 0.08) !important;
+  --tw-gradient-to: #f2efe8 !important;
 }
 
 /* Custom sleek scrollbar */

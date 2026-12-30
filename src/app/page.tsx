@@ -1,494 +1,389 @@
 import Image from "next/image";
 import Link from "next/link";
-import {
-  AlertOctagon,
-  AlertTriangle,
-  ArrowRight,
-  Ban,
-  CheckCircle2,
-  FileCheck2,
-  MessageSquareText,
-  Quote,
-  SearchX,
-  ShieldCheck,
-  Sparkles,
-  UserCheck,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggleButton } from "@/components/AppShell";
 import {
-  APP_HEADLINE,
-  APP_TAGLINE,
   HACKATHON_NAME,
   PIPELINE_STAGES,
   TEAM_MEMBERS,
   TEAM_NAME,
 } from "@/lib/constants";
 
-const FEATURES = [
+const SPECIMEN_ROWS = [
   {
-    icon: Quote,
-    title: "Exact Source Evidence Highlighting",
-    description:
-      "Every Confirmed, Unclear, or Clash requirement links back to a verbatim quote inside the original client message. Missing items are never hallucinated.",
+    code: "R-01",
+    title: "Launch two weeks before mid-October Architecture Fair",
+    status: "Confirmed · L03",
+    tone: "text-teal-400",
   },
   {
-    icon: Ban,
-    title: "Negation-Safe Extraction",
-    description:
-      "When a client says “We don’t need online payments,” BriefReady records an explicit exclusion instead of accidentally adding a payment gateway to your quote.",
+    code: "R-05",
+    title: "Direct 20-minute intro call scheduling integration",
+    status: "Unclear · L07",
+    tone: "text-amber-400",
   },
   {
-    icon: AlertOctagon,
-    title: "Conflict & Risk Detection",
-    description:
-      "Spots tight budgets colliding with expensive features, unrealistic deadlines, and late asset dependencies before you commit to a price.",
+    code: "R-06",
+    title: "Digital PDF guidebook checkout vs. pre-fair launch deadline",
+    status: "Clash · L07",
+    tone: "text-rose-400",
   },
   {
-    icon: MessageSquareText,
-    title: "Prioritized Client Questions",
-    description:
-      "Automatically generates Critical, High, and Medium clarification questions formatted and ready to copy-paste straight into email or WhatsApp.",
+    code: "R-07",
+    title: "CMS platform preference and internal editing ownership",
+    status: "Missing · No quote",
+    tone: "text-sky-400",
+  },
+];
+
+const WORKFLOW_CASES = [
+  {
+    src: "/images/hero-workspace.jpg",
+    alt: "Minimalist web designer desk with laptop, wireframe sketch, and brass pen",
+    meta: "Case 01 · E-Commerce Clash",
+    title: "Bakery Website & Live Tracking",
+    body: "Catches tight budget vs. real-time delivery tracking and late photo handoff before quoting.",
+    href: "/analyze?sample=bakery",
+    cta: "Test bakery case",
   },
   {
-    icon: UserCheck,
-    title: "Human Approval Scope Gate",
-    description:
-      "Approve, reject, edit, or mark each requirement as TBC. Only human-approved requirements enter the locked final project scope.",
+    src: "/images/studio-collaboration.jpg",
+    alt: "Two designers reviewing printed wireframe sketches together in daylight",
+    meta: "Case 02 · Client Sign-Off",
+    title: "Oakwood Architecture Redesign",
+    body: "Links 13-line email citations verbatim, flags optional PDF checkout, and prepares a sign-off PDF.",
+    href: "/analyze?sample=oakwood",
+    cta: "Open Oakwood brief",
   },
   {
-    icon: FileCheck2,
-    title: "Sign-Off Ready Export Suite",
-    description:
-      "Copy the complete brief or individual sections, check off deliverables, save to Supabase or browser storage, and export crisp PDFs or Markdown.",
+    src: "/images/brief-desk-studio.jpg",
+    alt: "Limestone desk with handwritten project brief wireframe notes and navy fountain pen",
+    meta: "Case 03 · Checklist Audit",
+    title: "Clothing Store Lookbook Demo",
+    body: "Flags missing checkout, SKU variants, product photography readiness, and CMS ownership.",
+    href: "/analyze?sample=clothing",
+    cta: "Run clothing demo",
   },
 ];
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-navy-950 text-slate-100">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-navy-950/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <Logo href="/" size="md" showSubtitle />
+      {/* Quiet Single-Line Editorial Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-navy-950/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-6 py-4">
+          <Logo href="/" size="lg" editorial />
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-300 md:flex">
-            <a href="#problem" className="transition-colors hover:text-teal-300">
-              Problem
+          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex">
+            <a href="#method" className="transition-colors hover:text-teal-400">
+              Method
             </a>
-            <a href="#how-it-works" className="transition-colors hover:text-teal-300">
-              How It Works
-            </a>
-            <a href="#features" className="transition-colors hover:text-teal-300">
-              Features
-            </a>
-            <Link href="/dashboard" className="transition-colors hover:text-teal-300">
+            <Link
+              href="/analyze?sample=oakwood"
+              className="transition-colors hover:text-teal-400"
+            >
+              Sample Brief
+            </Link>
+            <Link
+              href="/dashboard"
+              className="transition-colors hover:text-teal-400"
+            >
               Dashboard
             </Link>
-            <Link href="/about" className="transition-colors hover:text-teal-300">
+            <Link
+              href="/history"
+              className="transition-colors hover:text-teal-400"
+            >
+              Archive
+            </Link>
+            <Link
+              href="/about"
+              className="transition-colors hover:text-teal-400"
+            >
               About
             </Link>
           </nav>
 
           <div className="flex items-center gap-2.5">
             <ThemeToggleButton compact />
-            <Link href="/dashboard" className="btn-ghost hidden sm:inline-flex">
-              Dashboard
-            </Link>
-            <Link href="/analyze" className="btn-primary">
-              Try BriefReady <ArrowRight className="h-4 w-4" />
+            <Link
+              href="/analyze"
+              className="editorial-nav-btn inline-flex items-center gap-1.5 rounded-[3px] bg-teal-500 px-4 py-2 text-sm font-medium text-navy-950 transition-colors hover:bg-teal-400 whitespace-nowrap"
+            >
+              Open Workspace
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-800/70 bg-hero-radial">
-        <div className="pointer-events-none absolute inset-0 bg-grid-pattern bg-grid-sm opacity-35" />
+      <main className="mx-auto max-w-[1160px] px-6">
+        {/* Editorial Hero Split — Clean 50/50 Layout */}
+        <section className="border-b border-slate-800/80 py-14 lg:py-20">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-6">
+              <p className="mb-5 font-mono text-xs tracking-[0.06em] text-slate-400">
+                Project Clarification for Freelance Web Designers
+              </p>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            {/* Hero Copy */}
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/10 px-3.5 py-1.5 text-xs font-semibold text-teal-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                {HACKATHON_NAME} · Team {TEAM_NAME}
-              </div>
-
-              <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-[64px] lg:leading-[1.06]">
-                {APP_HEADLINE.split("Then")[0]}
-                <span className="bg-gradient-to-r from-teal-300 via-teal-400 to-sky-400 bg-clip-text text-transparent">
-                  Then Build.
-                </span>
+              <h1
+                className="mb-6 font-display font-medium leading-[1.06] tracking-tight text-white"
+                style={{ fontSize: "clamp(2.55rem, 4.5vw, 3.85rem)" }}
+              >
+                Turn vague client messages into verified project briefs.
               </h1>
 
-              <p className="max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                <strong className="text-white">{APP_TAGLINE}</strong>{" "}
-                BriefReady turns messy client emails and chat threads into
-                evidence-backed, conflict-checked, human-approved project briefs
-                — built specifically for freelance web designers tired of unpaid
-                rework.
+              <p className="mb-9 max-w-[50ch] text-[16px] leading-[1.68] text-slate-300">
+                Paste an unstructured client email or chat message. BriefReady
+                separates Confirmed, Unclear, Missing, and Clash requirements,
+                checks every quote verbatim against the source text, ranks
+                unanswered questions, and prepares an editable brief for
+                sign-off.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/analyze" className="btn-primary px-6 py-3 text-base">
-                  Try BriefReady Free <ArrowRight className="h-4 w-4" />
+              <div className="flex flex-wrap items-center gap-6">
+                <Link
+                  href="/analyze"
+                  className="btn-primary px-6 py-3 text-sm"
+                >
+                  Open Request Workspace <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link href="/dashboard" className="btn-secondary px-6 py-3 text-base">
-                  View Dashboard
+                <Link
+                  href="/analyze?sample=clothing"
+                  className="border-b border-slate-500 pb-0.5 text-sm font-medium text-slate-200 transition-colors hover:border-teal-400 hover:text-teal-400"
+                >
+                  Try clothing site demo
                 </Link>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-teal-400" />
-                  No login required to test
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-teal-400" />
-                  Gemini AI + Zod validation
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-teal-400" />
-                  Demo Mode fallback included
-                </span>
               </div>
             </div>
 
-            {/* Interactive-Style Visual Preview */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-teal-400/25 bg-navy-900/90 p-5 shadow-2xl shadow-teal-950/50 backdrop-blur-md">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-teal-400/80" />
-                  </div>
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-300">
-                    Evidence Verification Preview
+            <div className="lg:col-span-6">
+              <figure>
+                <div className="relative aspect-[4/3] w-full overflow-hidden border border-slate-800/80 bg-navy-850">
+                  <Image
+                    src="/images/brief-desk-studio.jpg"
+                    alt="Warm alabaster project brief beside a navy fountain pen and linen notebook on a limestone desk"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 560px"
+                    className="object-cover"
+                  />
+                </div>
+                <figcaption className="mt-3 flex items-center justify-between text-xs text-slate-400">
+                  <span className="font-display italic">
+                    Fig. 1 — Source-verified scope preparation before kickoff
                   </span>
-                </div>
-
-                <div className="mt-4 rounded-xl border border-slate-800 bg-navy-950/90 p-3.5 text-xs leading-relaxed text-slate-300">
-                  &ldquo;Need a{" "}
-                  <span className="rounded bg-teal-400/20 px-1 text-teal-200">
-                    clean modern website for our bakery
-                  </span>{" "}
-                  <span className="rounded bg-amber-400/20 px-1 text-amber-200">
-                    ASAP—maybe by next Friday?
-                  </span>{" "}
-                  ...{" "}
-                  <span className="rounded bg-rose-400/20 px-1 text-rose-200">
-                    Budget is tight
-                  </span>{" "}
-                  so keep it simple. Also include{" "}
-                  <span className="rounded bg-rose-400/20 px-1 text-rose-200">
-                    live delivery tracking
+                  <span className="font-mono tracking-[0.06em]">
+                    TEAM {TEAM_NAME.toUpperCase()}
                   </span>
-                  .&rdquo;
-                </div>
-
-                <div className="mt-4 space-y-2.5">
-                  <div className="flex items-start gap-2.5 rounded-xl border border-teal-400/25 bg-teal-500/10 p-3">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-400" />
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-teal-300">
-                        Confirmed
-                      </p>
-                      <p className="text-xs text-slate-200">
-                        Bakery website, menu display &amp; online cake orders.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-500/10 p-3">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-300">
-                        Unclear
-                      </p>
-                      <p className="text-xs text-slate-200">
-                        &ldquo;ASAP / next Friday&rdquo;, &ldquo;cozy&rdquo;, and
-                        late photo handoff after Tuesday.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2.5 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3">
-                    <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-rose-300">
-                        Clash Detected
-                      </p>
-                      <p className="text-xs text-slate-200">
-                        Tight budget collides with live delivery tracking scope.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2.5 rounded-xl border border-sky-400/25 bg-sky-500/10 p-3">
-                    <SearchX className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-sky-300">
-                        Missing (No Quote)
-                      </p>
-                      <p className="text-xs text-slate-200">
-                        Payment method, exact budget, revision terms &amp;
-                        tracking provider.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                </figcaption>
+              </figure>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Real-World Studio Visual Showcase */}
-      <section className="border-b border-slate-800/70 bg-navy-900/35 py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-teal-400">
-                Real Client Workflows
+        {/* Three Disciplined Steps */}
+        <section id="method" className="border-b border-slate-800/80 py-20">
+          <div className="mb-14 max-w-2xl">
+            <p className="mb-3 font-mono text-xs tracking-[0.06em] text-slate-400">
+              The Clarification Method
+            </p>
+            <h2 className="font-display text-3xl font-medium leading-tight text-white sm:text-[2.25rem]">
+              Three disciplined steps between an initial inquiry and a signed
+              proposal.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-12 md:grid-cols-3">
+            {[
+              {
+                step: "01. Extract & Classify",
+                title: "Separate facts from assumptions",
+                body: "Every stated goal, exclusion, integration, and missing checklist detail is sorted into Confirmed, Unclear, Missing, or Clash — keeping human approval strictly separate from extraction.",
+              },
+              {
+                step: "02. Inspect Evidence",
+                title: "Verify exact quotes and intent",
+                body: "The dual-check Evidence Inspector pairs exact line-numbered substring verification with semantic support checks, highlighting matching passages directly inside the client's original message.",
+              },
+              {
+                step: "03. Deliver & Export",
+                title: "Publish a print-ready project brief",
+                body: "Copy prioritized client questions as a ready-to-send email, synthesize editorial sections from reviewed items, lock revisions for approval, and export clean Sign-Off PDFs or Markdown.",
+              },
+            ].map((item) => (
+              <article
+                key={item.step}
+                className="border-t border-slate-700/80 pt-5"
+              >
+                <span className="mb-4 block font-mono text-xs text-teal-400">
+                  {item.step}
+                </span>
+                <h3 className="mb-3 font-display text-xl font-medium text-white">
+                  {item.title}
+                </h3>
+                <p className="text-[15px] leading-[1.66] text-slate-300">
+                  {item.body}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Specimen Brief Preview Strip */}
+        <section className="border-b border-slate-800/80 py-20">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="mb-3 font-mono text-xs tracking-[0.06em] text-slate-400">
+                Specimen Brief · Ready To Test
               </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                From messy inquiry to sign-off ready scope.
+              <h2 className="mb-4 font-display text-2xl font-medium leading-snug text-white sm:text-3xl">
+                Oakwood Architecture Website Redesign
+              </h2>
+              <p className="mb-6 text-[15px] leading-[1.66] text-slate-300">
+                See how a four-paragraph client email becomes 9 classified
+                requirements, a flagged launch-date conflict, 5 prioritized
+                clarification questions, and a formatted brief with verbatim
+                line citations.
+              </p>
+              <div className="flex flex-wrap items-center gap-6">
+                <Link
+                  href="/analyze?sample=oakwood"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-teal-400 transition-colors hover:underline"
+                >
+                  Inspect full analysis <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/history"
+                  className="text-sm font-medium text-slate-400 transition-colors hover:text-white"
+                >
+                  Open your archive
+                </Link>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-800/80 lg:col-span-7">
+              {SPECIMEN_ROWS.map((row) => (
+                <div
+                  key={row.code}
+                  className="flex items-baseline justify-between gap-4 border-b border-slate-800/80 py-4 text-sm"
+                >
+                  <span className="font-medium text-white">
+                    <span className="mr-3 font-mono text-xs text-slate-400">
+                      {row.code}
+                    </span>
+                    {row.title}
+                  </span>
+                  <span className={`shrink-0 font-mono text-xs ${row.tone}`}>
+                    {row.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Real Client Workflows (3 Editorial Photographs) */}
+        <section className="border-b border-slate-800/80 py-20">
+          <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <p className="mb-3 font-mono text-xs tracking-[0.06em] text-slate-400">
+                Interactive Case Studies
+              </p>
+              <h2 className="font-display text-3xl font-medium leading-tight text-white">
+                Built for real freelance client scenarios.
               </h2>
             </div>
-            <Link href="/analyze" className="btn-secondary shrink-0">
-              Try Your Own Request <ArrowRight className="h-4 w-4" />
+            <Link
+              href="/analyze?sample=negation"
+              className="border-b border-slate-500 pb-0.5 text-sm font-medium text-slate-200 transition-colors hover:border-teal-400 hover:text-teal-400 self-start sm:self-auto"
+            >
+              Test negation safety case
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                src: "/images/hero-workspace.jpg",
-                alt: "Minimalist web designer desk at dusk with laptop, wireframe sketch, and brass pen",
-                tag: "Case 01 · E-Commerce Clash",
-                title: "Bakery Website & Live Tracking",
-                body: "Catches tight budget vs. real-time delivery tracking and late photo handoff before quoting.",
-                href: "/analyze?sample=bakery",
-                cta: "Test Bakery Case",
-              },
-              {
-                src: "/images/studio-collaboration.jpg",
-                alt: "Two designers reviewing printed wireframe sketches together in a daylight studio",
-                tag: "Case 02 · Client Sign-Off",
-                title: "Oakwood Architecture Redesign",
-                body: "Extracts 13-line email citations, flags optional PDF checkout, and prepares a client approval PDF.",
-                href: "/analyze?sample=oakwood",
-                cta: "Open Oakwood Brief",
-              },
-              {
-                src: "/images/brief-desk-studio.jpg",
-                alt: "Limestone desk with handwritten project brief wireframe notes and navy fountain pen",
-                tag: "Case 03 · Checklist Audit",
-                title: "Clothing Store Lookbook Demo",
-                body: "Flags missing SKU counts, checkout decisions, photography readiness, and CMS ownership automatically.",
-                href: "/analyze?sample=clothing",
-                cta: "Run Clothing Demo",
-              },
-            ].map((item) => (
-              <Link
-                key={item.title}
-                href={item.href}
-                className="group surface-card flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:border-teal-400/45"
-              >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-navy-850">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            {WORKFLOW_CASES.map((item) => (
+              <Link key={item.title} href={item.href} className="group block">
+                <div className="relative mb-4 aspect-[16/10] w-full overflow-hidden border border-slate-800/80 bg-navy-850">
                   <Image
                     src={item.src}
                     alt={item.alt}
                     fill
                     sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-transparent to-transparent" />
-                  <span className="absolute bottom-3 left-3 rounded-full border border-teal-400/35 bg-navy-950/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-teal-300 backdrop-blur-sm">
-                    {item.tag}
-                  </span>
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <h3 className="text-base font-bold text-white group-hover:text-teal-300">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 flex-1 text-xs leading-relaxed text-slate-400">
-                    {item.body}
-                  </p>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-teal-400">
-                    {item.cta} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </div>
+                <p className="mb-1.5 font-mono text-[11px] text-slate-400">
+                  {item.meta}
+                </p>
+                <h3 className="mb-1.5 font-display text-xl font-medium text-white group-hover:text-teal-400">
+                  {item.title}
+                </h3>
+                <p className="mb-3 text-sm leading-relaxed text-slate-300">
+                  {item.body}
+                </p>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-400">
+                  {item.cta} <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </Link>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Problem Section */}
-      <section id="problem" className="border-b border-slate-800/70 py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-teal-400">
-              The Pre-Kickoff Problem
+        {/* 8-Stage Pipeline Ledger */}
+        <section className="py-20">
+          <div className="mb-10 max-w-2xl">
+            <p className="mb-3 font-mono text-xs tracking-[0.06em] text-slate-400">
+              8-Stage Verification Engine
             </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Generic AI summarizes what was said. It hides what will break your
-              project.
+            <h2 className="font-display text-2xl font-medium leading-tight text-white sm:text-3xl">
+              Epistemic honesty at every stage — never a generic chatbot summary.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-slate-400">
-              Freelance web designers lose days to unpaid rework because client
-              emails blend real goals with vague adjectives, silent assumptions,
-              and impossible constraints.
-            </p>
           </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {[
-              {
-                title: "Hidden Scope Traps",
-                body: "One casual phrase like “also add live delivery tracking” can double development hours if it slips past your quote unchallenged.",
-                accent: "border-rose-400/25",
-              },
-              {
-                title: "Fluent Hallucinations",
-                body: "Chatbots smooth over gaps with polite boilerplate — making a half-baked request look ready to build when budget and terms are missing.",
-                accent: "border-amber-400/25",
-              },
-              {
-                title: "No Evidence Trail",
-                body: "Without exact quotes tied to every decision, scope disputes turn into awkward “I thought you meant...” email threads mid-project.",
-                accent: "border-sky-400/25",
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className={`rounded-2xl border bg-navy-900/75 p-6 ${item.accent}`}
-              >
-                <h3 className="text-lg font-semibold text-white">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  {item.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works — 8-Stage Pipeline */}
-      <section id="how-it-works" className="border-b border-slate-800/70 bg-navy-900/40 py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-teal-400">
-                8-Stage Verification Engine
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                How BriefReady Works
-              </h2>
-            </div>
-            <Link href="/analyze" className="btn-secondary shrink-0">
-              Run the Bakery Sample <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-6 border-t border-slate-800/80 pt-8 sm:grid-cols-2 lg:grid-cols-4">
             {PIPELINE_STAGES.map((stage) => (
-              <div
-                key={stage.key}
-                className="group rounded-2xl border border-slate-800 bg-navy-900/80 p-5 transition-all hover:border-teal-400/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-bold text-teal-400">
-                    0{stage.stage}
-                  </span>
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-700 transition-colors group-hover:bg-teal-400" />
-                </div>
-                <h3 className="mt-3 text-sm font-bold uppercase tracking-wide text-white">
+              <div key={stage.key} className="border-b border-slate-800/70 pb-5">
+                <span className="font-mono text-[11px] text-teal-400">
+                  0{stage.stage}
+                </span>
+                <h3 className="mt-1.5 font-display text-lg font-medium text-white">
                   {stage.shortLabel}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
                   {stage.description}
                 </p>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Feature Showcase */}
-      <section id="features" className="py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-teal-400">
-              Built For Real Client Work
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Specialized requirement verification — not a generic chatbot.
-            </h2>
+        {/* Quiet Editorial Footer */}
+        <footer className="flex flex-col items-start justify-between gap-4 border-t border-slate-800/80 py-10 text-xs text-slate-400 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-base font-medium text-white">
+              BriefReady
+            </span>
+            <span>·</span>
+            <span className="font-mono">
+              TEAM {TEAM_NAME.toUpperCase()}
+            </span>
+            <span>·</span>
+            <span>{HACKATHON_NAME}</span>
           </div>
-
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((feat) => {
-              const Icon = feat.icon;
-              return (
-                <div
-                  key={feat.title}
-                  className="surface-card p-6 transition-all hover:border-teal-400/35"
-                >
-                  <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-teal-400/25 bg-teal-500/10 text-teal-400">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-base font-bold text-white">{feat.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    {feat.description}
-                  </p>
-                </div>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-4">
+            <span>{TEAM_MEMBERS.join(" & ")}</span>
+            <span>·</span>
+            <Link href="/analyze" className="text-teal-400 hover:underline">
+              Open workspace
+            </Link>
+            <Link href="/about" className="hover:text-white">
+              About &amp; Stack
+            </Link>
           </div>
-
-          {/* Bottom CTA */}
-          <div className="mt-16 rounded-3xl border border-teal-400/25 bg-gradient-to-br from-navy-900 via-navy-850 to-teal-950/40 p-8 text-center sm:p-12">
-            <h2 className="text-2xl font-bold text-white sm:text-4xl">
-              Ready to audit your next client request?
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
-              Paste a real email or test our built-in bakery request and watch
-              BriefReady extract evidence, flag conflicts, and generate a
-              sign-off-ready project brief.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link href="/analyze?sample=bakery" className="btn-primary px-6 py-3">
-                Try Bakery Sample <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/analyze?sample=oakwood" className="btn-secondary px-6 py-3">
-                Oakwood Studio Brief
-              </Link>
-              <Link href="/analyze?sample=clothing" className="btn-secondary px-6 py-3">
-                Clothing Site Demo
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-navy-950 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div className="space-y-2">
-            <Logo href="/" size="sm" />
-            <p className="text-xs text-slate-400">
-              {APP_HEADLINE} · {HACKATHON_NAME}
-            </p>
-          </div>
-          <div className="text-xs text-slate-400 sm:text-right">
-            <p className="font-semibold text-slate-200">
-              Built by Team {TEAM_NAME}
-            </p>
-            <p className="mt-0.5">{TEAM_MEMBERS.join(" & ")}</p>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      </main>
     </div>
   );
 }

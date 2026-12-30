@@ -12,8 +12,8 @@
 
 | No. | Submission Requirement | Status / Location |
 | --- | --- | --- |
-| 1 | **Working project link** (Live website URL) | _Pending deployment_ — deploy via Vercel (`vercel.json` included) and paste URL here |
-| 2 | **Source-code repository** (GitHub repo link) | _Pending git push_ — initialize GitHub repo (`git init` → push) and paste URL here |
+| 1 | **Working project link** (Live website URL) | https://briefready-nl5z.onrender.com/ (Live on Render) |
+| 2 | **Source-code repository** (GitHub repo link) | https://github.com/DHRUV241113/briefready |
 | 3 | **Updated project PDF** (Round 2 report) | `BRIEFREADY_ROUND_2_SUBMISSION/BriefReady_Round2_Submission.pdf` (updated) |
 | 4 | **Completed features** | Section 1 below |
 | 5 | **Technology details** | Section 2 below |
@@ -26,7 +26,7 @@
 
 | Module | Status | Primary Files |
 | --- | --- | --- |
-| **Landing Page + Dark/Light Theme** | Implemented | `src/app/page.tsx`, `src/components/ThemeProvider.tsx` |
+| **Landing Page + Editorial Dual Theme** | Implemented | `src/app/page.tsx`, `src/components/ThemeProvider.tsx`, `public/images/*.jpg` (Warm Editorial Light default w/ Newsreader serif + Dark toggle) |
 | **8-Stage Verification Pipeline** | Implemented | `src/lib/constants.ts`, `src/app/api/analyze/route.ts`, `src/components/PipelineProgress.tsx` |
 | **Context-Aware Intake + 4 Demo Presets** | Implemented | `src/app/analyze/page.tsx`, `src/lib/project-types.ts` (Bakery, Clothing, Oakwood, Negation) |
 | **Server-Side Gemini API Engine (with retry)** | Implemented* | `src/lib/analyzer/gemini.ts`, `src/lib/analyzer/prompt.ts` |
@@ -50,7 +50,8 @@
 
 ## 2. Technology & Implementation Details
 
-- **Framework & UI:** Next.js 15 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v3.4, Lucide React. Supports both **Dark Navy/Teal** (`#050B14` / `#2DD4BF`) and **Warm Editorial Light** (`#FAF8F4` / `#1F6F78`) via persistent `ThemeProvider` + `html.light` CSS overrides.
+- **Framework & UI:** Next.js 15 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v3.4, Lucide React, Newsreader editorial serif + Inter + JetBrains Mono. Default **Warm Editorial Light** (`#FAF8F4` / `#14233C` / `#1F6F78`) with persistent **Dark Navy/Teal** toggle.
+- **Hosting:** Live on **Render** (`render.yaml`, Node 20, health check `/api/health`); also pre-configured for **Netlify** (`netlify.toml`) and Vercel (`vercel.json`).
 - **Server-Side AI Engine (`5` Route Handlers):**
   - `POST /api/analyze` — Calls Google Gemini (`gemini-2.5-flash`) via HTTPS REST with `responseMimeType: "application/json"`, `temperature: 0.1`, 35s timeout, transient retry (`503`/`429`/timeout), and API-key redaction. Injects project-type checklists (`ecommerce`, `portfolio`, `business`, `saas`) and line-numbered source context.
   - `POST /api/draft-brief` — Synthesizes editorial sections (`finalObjective`, `finalConfirmedScope`, `finalAssumptions`, `finalTimeline`, `finalOpenQuestions`) strictly from human-reviewed items (with deterministic grounded fallback when offline/no key).

@@ -23,9 +23,22 @@ const config: Config = {
           500: "#14B8A6",
           600: "#0D9488",
         },
+        editorial: {
+          paper: "#FAF8F4",
+          linen: "#F2EFE8",
+          rule: "#DDD7CB",
+          ink: "#14233C",
+          body: "#2D3744",
+          muted: "#626A73",
+          teal: "#1F6F78",
+          tealHover: "#18575E",
+          amber: "#94631E",
+          rust: "#9A3931",
+        },
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],
+        display: ["var(--font-newsreader)", "Georgia", "Cambria", "serif"],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       backgroundImage: {

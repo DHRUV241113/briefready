@@ -142,14 +142,21 @@ export default function BriefWorkspacePage() {
     setSaving(true);
     const result = await saveBrief(brief);
     setBrief(result.brief);
-    setDirty(false);
+    setDirty(Boolean(result.warning));
     setSaving(false);
-    showToast("Brief saved", {
-      description:
-        result.persistedTo === "supabase"
-          ? "Synced to Supabase database and local browser."
-          : "Saved locally in your browser (connect Supabase for cloud sync).",
-    });
+    if (result.warning) {
+      showToast("Saved locally with notice", {
+        description: result.warning,
+        type: "warning",
+      });
+    } else {
+      showToast("Brief saved", {
+        description:
+          result.persistedTo === "supabase"
+            ? "Synced to Supabase database and local browser."
+            : "Saved locally in your browser (connect Supabase for cloud sync).",
+      });
+    }
   };
 
   const handleRegenerate = async () => {

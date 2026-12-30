@@ -1,6 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { BriefRecord } from "@/lib/types";
 
+let cachedClient: SupabaseClient | null = null;
+let cachedKeySignature = "";
+
 export function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key =
@@ -10,7 +13,16 @@ export function isSupabaseConfigured(): boolean {
   if (!url || !key) return false;
   if (url.includes("your-project-ref")) return false;
   if (key.includes("your_supabase_")) return false;
-  return url.startsWith("https://") || url.startsWith("http://");
+
+  // Enforce HTTPS in production; permit HTTP only for local dev instances
+  if (url.startsWith("https://")) return true;
+  if (
+    process.env.NODE_ENV !== "production" &&
+    (url.startsWith("http://localhost") || url.startsWith("http://127.0.0.1"))
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function getServerSupabaseClient(): SupabaseClient | null {
@@ -21,12 +33,29 @@ export function getServerSupabaseClient(): SupabaseClient | null {
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim();
 
-  return createClient(url, key, {
+  const signature = `${url}:${key.slice(0, 8)}`;
+  if (cachedClient && cachedKeySignature === signature) {
+    return cachedClient;
+  }
+
+  cachedClient = createClient(url, key, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
     },
+    global: {
+      fetch: (input, init) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12_000);
+        return fetch(input, {
+          ...init,
+          signal: init?.signal ?? controller.signal,
+        }).finally(() => clearTimeout(timer));
+      },
+    },
   });
+  cachedKeySignature = signature;
+  return cachedClient;
 }
 
 export interface SupabaseBriefRow {
@@ -63,6 +92,7 @@ export interface SupabaseBriefRow {
   is_locked_approved?: boolean;
   approved_at?: string | null;
   decision_log?: BriefRecord["decisionLog"];
+  owner_id?: string | null;
 }
 
 export function mapRecordToRow(
@@ -123,6 +153,7 @@ export function mapRecordToLegacyRow(
   | "is_locked_approved"
   | "approved_at"
   | "decision_log"
+  | "owner_id"
 > {
   return {
     id: brief.id,

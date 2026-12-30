@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { calculateReadinessScore, deriveBriefStatus } from "@/lib/scoring";
+import {
+  checkContentLength,
+  checkRateLimit,
+  sanitizePublicError,
+} from "@/lib/security";
 import {
   getServerSupabaseClient,
   isMissingColumnError,
@@ -24,7 +30,10 @@ function validateId(rawId: string): string | null {
   return res.success ? res.data : null;
 }
 
-export async function GET(_req: NextRequest, context: RouteContext) {
+export async function GET(req: NextRequest, context: RouteContext) {
+  const rateErr = checkRateLimit(req, "briefs:get", 90, 60_000);
+  if (rateErr) return rateErr;
+
   const { id: rawId } = await context.params;
   const id = validateId(rawId);
   if (!id) {
@@ -47,8 +56,13 @@ export async function GET(_req: NextRequest, context: RouteContext) {
     .maybeSingle();
 
   if (error) {
+    const safeError = sanitizePublicError(
+      "briefs:get",
+      error,
+      "Unable to fetch brief from the database."
+    );
     return NextResponse.json(
-      { supabaseEnabled: true, error: error.message },
+      { supabaseEnabled: true, error: safeError },
       { status: 500 }
     );
   }
@@ -67,6 +81,12 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
+  const sizeErr = checkContentLength(req, 512_000);
+  if (sizeErr) return sizeErr;
+
+  const rateErr = checkRateLimit(req, "briefs:patch", 40, 60_000);
+  if (rateErr) return rateErr;
+
   const { id: rawId } = await context.params;
   const id = validateId(rawId);
   if (!id) {
@@ -104,8 +124,13 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     .maybeSingle();
 
   if (fetchError) {
+    const safeError = sanitizePublicError(
+      "briefs:patch_fetch",
+      fetchError,
+      "Unable to verify brief state."
+    );
     return NextResponse.json(
-      { supabaseEnabled: true, error: fetchError.message },
+      { supabaseEnabled: true, error: safeError },
       { status: 500 }
     );
   }
@@ -118,14 +143,38 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   }
 
   const currentRecord = mapRowToRecord(existing as SupabaseBriefRow);
-  const mergedResult = BriefRecordSchema.safeParse({
+
+  // Server-side Terminal Approval Lock (mirrors Firestore security invariant)
+  const isReopening =
+    currentRecord.isLockedApproved &&
+    parsed.data.isLockedApproved === false &&
+    (parsed.data.revision ?? currentRecord.revision) > currentRecord.revision;
+
+  if (currentRecord.isLockedApproved && !isReopening) {
+    return NextResponse.json(
+      {
+        supabaseEnabled: true,
+        error: "This brief is locked as Approved. Reopen it for a new revision before editing.",
+      },
+      { status: 409 }
+    );
+  }
+
+  const candidate = {
     ...currentRecord,
     ...parsed.data,
+    // Immutable fields preserved server-side
     id,
     createdAt: currentRecord.createdAt,
+    originalRequest: currentRecord.originalRequest,
     updatedAt: new Date().toISOString(),
-  });
+  };
 
+  // Recompute score & status server-side instead of trusting client values
+  candidate.readinessScore = calculateReadinessScore(candidate);
+  candidate.briefStatus = deriveBriefStatus(candidate);
+
+  const mergedResult = BriefRecordSchema.safeParse(candidate);
   if (!mergedResult.success) {
     return NextResponse.json(
       { error: mergedResult.error.issues[0]?.message || "Merged brief invalid." },
@@ -155,8 +204,13 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   }
 
   if (updateError) {
+    const safeError = sanitizePublicError(
+      "briefs:patch_update",
+      updateError,
+      "Unable to update brief in the database."
+    );
     return NextResponse.json(
-      { supabaseEnabled: true, error: updateError.message },
+      { supabaseEnabled: true, error: safeError },
       { status: 500 }
     );
   }
@@ -167,7 +221,10 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   });
 }
 
-export async function DELETE(_req: NextRequest, context: RouteContext) {
+export async function DELETE(req: NextRequest, context: RouteContext) {
+  const rateErr = checkRateLimit(req, "briefs:delete", 30, 60_000);
+  if (rateErr) return rateErr;
+
   const { id: rawId } = await context.params;
   const id = validateId(rawId);
   if (!id) {
@@ -183,11 +240,28 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
     return NextResponse.json({ supabaseEnabled: false, deleted: false });
   }
 
-  const { error } = await supabase.from("briefs").delete().eq("id", id);
+  const { data, error } = await supabase
+    .from("briefs")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
   if (error) {
+    const safeError = sanitizePublicError(
+      "briefs:delete",
+      error,
+      "Unable to delete brief from the database."
+    );
     return NextResponse.json(
-      { supabaseEnabled: true, error: error.message },
+      { supabaseEnabled: true, error: safeError },
       { status: 500 }
+    );
+  }
+
+  if (!data || data.length === 0) {
+    return NextResponse.json(
+      { supabaseEnabled: true, deleted: false, error: "Brief not found." },
+      { status: 404 }
     );
   }
 

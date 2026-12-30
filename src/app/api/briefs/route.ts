@@ -1,4 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { calculateReadinessScore, deriveBriefStatus } from "@/lib/scoring";
+import {
+  checkContentLength,
+  checkRateLimit,
+  sanitizePublicError,
+} from "@/lib/security";
 import {
   getServerSupabaseClient,
   isMissingColumnError,
@@ -8,6 +14,7 @@ import {
   mapRowToRecord,
   type SupabaseBriefRow,
 } from "@/lib/supabase";
+import { buildCompleteBriefMarkdown } from "@/lib/export";
 import { BriefRecordSchema } from "@/lib/types";
 import { z } from "zod";
 
@@ -15,10 +22,13 @@ export const runtime = "nodejs";
 
 const SaveBodySchema = z.object({
   brief: BriefRecordSchema,
-  finalBriefMarkdown: z.string().optional().default(""),
+  finalBriefMarkdown: z.string().max(100_000).optional().default(""),
 });
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const rateErr = checkRateLimit(req, "briefs:list", 60, 60_000);
+  if (rateErr) return rateErr;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({
       supabaseEnabled: false,
@@ -38,8 +48,13 @@ export async function GET() {
     .limit(100);
 
   if (error) {
+    const safeError = sanitizePublicError(
+      "briefs:list",
+      error,
+      "Unable to load briefs from the database."
+    );
     return NextResponse.json(
-      { supabaseEnabled: true, error: error.message, briefs: [] },
+      { supabaseEnabled: true, error: safeError, briefs: [] },
       { status: 500 }
     );
   }
@@ -49,6 +64,12 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const sizeErr = checkContentLength(req, 512_000);
+  if (sizeErr) return sizeErr;
+
+  const rateErr = checkRateLimit(req, "briefs:save", 40, 60_000);
+  if (rateErr) return rateErr;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ supabaseEnabled: false });
   }
@@ -73,7 +94,42 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ supabaseEnabled: false });
   }
 
-  const row = mapRecordToRow(parsed.data.brief, parsed.data.finalBriefMarkdown);
+  const incoming = parsed.data.brief;
+  const now = new Date().toISOString();
+
+  // Check if record already exists to enforce immutability & Terminal Approval Lock
+  const { data: existingRow } = await supabase
+    .from("briefs")
+    .select("id, created_at, original_request, is_locked_approved, revision")
+    .eq("id", incoming.id)
+    .maybeSingle();
+
+  if (existingRow) {
+    const wasLocked = Boolean(existingRow.is_locked_approved);
+    const reopening = incoming.isLockedApproved === false && incoming.revision > (existingRow.revision ?? 1);
+    if (wasLocked && !reopening) {
+      return NextResponse.json(
+        {
+          supabaseEnabled: true,
+          error: "This brief is locked as Approved. Reopen it for a new revision before saving edits.",
+        },
+        { status: 409 }
+      );
+    }
+  }
+
+  // Enforce server-authoritative timestamps, immutable fields, and deterministic score/status
+  const safeBrief = {
+    ...incoming,
+    createdAt: existingRow?.created_at || incoming.createdAt || now,
+    originalRequest: existingRow?.original_request || incoming.originalRequest,
+    updatedAt: now,
+    readinessScore: calculateReadinessScore(incoming),
+    briefStatus: deriveBriefStatus(incoming),
+  };
+
+  const md = parsed.data.finalBriefMarkdown || buildCompleteBriefMarkdown(safeBrief);
+  const row = mapRecordToRow(safeBrief, md);
   let { data, error } = await supabase
     .from("briefs")
     .upsert(row, { onConflict: "id" })
@@ -81,10 +137,7 @@ export async function POST(req: NextRequest) {
     .single();
 
   if (error && isMissingColumnError(error.message)) {
-    const fallbackRow = mapRecordToLegacyRow(
-      parsed.data.brief,
-      parsed.data.finalBriefMarkdown
-    );
+    const fallbackRow = mapRecordToLegacyRow(safeBrief, md);
     const retry = await supabase
       .from("briefs")
       .upsert(fallbackRow, { onConflict: "id" })
@@ -95,8 +148,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (error) {
+    const safeError = sanitizePublicError(
+      "briefs:upsert",
+      error,
+      "Unable to save brief to the database."
+    );
     return NextResponse.json(
-      { supabaseEnabled: true, error: error.message },
+      { supabaseEnabled: true, error: safeError },
       { status: 500 }
     );
   }

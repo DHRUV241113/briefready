@@ -9,6 +9,12 @@ import { analyzeWithGemini } from "@/lib/analyzer/gemini";
 import { inferProjectType } from "@/lib/project-types";
 import { calculateReadinessScore, deriveBriefStatus } from "@/lib/scoring";
 import {
+  checkContentLength,
+  checkRateLimit,
+  redactSecrets,
+  sanitizePublicError,
+} from "@/lib/security";
+import {
   getServerSupabaseClient,
   isMissingColumnError,
   mapRecordToLegacyRow,
@@ -22,6 +28,12 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const sizeErr = checkContentLength(req, 128_000);
+  if (sizeErr) return sizeErr;
+
+  const rateErr = checkRateLimit(req, "analyze", 20, 60_000);
+  if (rateErr) return rateErr;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -89,9 +101,7 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       const rawMsg =
         err instanceof Error ? err.message : "Unknown AI provider error";
-      const msg = rawMsg
-        .replace(/key=[^&\s"']+/gi, "key=[REDACTED]")
-        .slice(0, 180);
+      const msg = redactSecrets(rawMsg).slice(0, 180);
       analysisMode = "demo";
       modelUsed = "briefready-demo-engine-v2";
       demoReason = `Live Gemini API call failed (${msg}). Showing clearly labeled Demo Mode fallback so your workflow stays unblocked.`;
@@ -196,12 +206,14 @@ export async function POST(req: NextRequest) {
       if (!error) {
         baseBrief.persistenceSource = "supabase";
       } else {
+        sanitizePublicError("analyze:insert", error);
         warnings.push(
-          "Supabase is configured but insert failed; brief is saved locally in your browser."
+          "Database sync unavailable; brief is saved locally in your browser."
         );
       }
-    } catch {
-      warnings.push("Could not reach Supabase; brief is saved locally.");
+    } catch (dbErr) {
+      sanitizePublicError("analyze:insert_exception", dbErr);
+      warnings.push("Could not reach database; brief is saved locally.");
     }
   }
 

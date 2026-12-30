@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildGroundedDraftBrief } from "@/lib/analyzer/demo-engine";
 import { draftBriefWithGemini } from "@/lib/analyzer/gemini";
+import {
+  checkContentLength,
+  checkRateLimit,
+  redactSecrets,
+} from "@/lib/security";
 import { DraftBriefRequestSchema } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
 
 export async function POST(req: NextRequest) {
+  const sizeErr = checkContentLength(req, 256_000);
+  if (sizeErr) return sizeErr;
+
+  const rateErr = checkRateLimit(req, "draft-brief", 20, 60_000);
+  if (rateErr) return rateErr;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -57,9 +68,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     const msg =
       err instanceof Error ? err.message : "Unable to reach Gemini API.";
-    const safeMsg = msg
-      .replace(/key=[^&\s"']+/gi, "key=[REDACTED]")
-      .slice(0, 180);
+    const safeMsg = redactSecrets(msg).slice(0, 180);
     return NextResponse.json({
       sections: buildGroundedDraftBrief(input),
       mode: "demo",

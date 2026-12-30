@@ -519,8 +519,9 @@ export function exportBriefAsPdf(brief: BriefRecord): boolean {
 </body>
 </html>`;
 
-  const printWin = window.open("", "_blank", "width=920,height=720");
+  const printWin = window.open("", "_blank", "noopener,noreferrer,width=920,height=720");
   if (!printWin) return false;
+  printWin.opener = null;
   printWin.document.open();
   printWin.document.write(html);
   printWin.document.close();

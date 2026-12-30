@@ -2,6 +2,16 @@ import { LOCAL_STORAGE_KEY } from "@/lib/constants";
 import type { BriefRecord } from "@/lib/types";
 import { buildCompleteBriefMarkdown } from "./export";
 
+async function safeReadJson<T>(res: Response): Promise<T | null> {
+  try {
+    const text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
 function readLocalBriefs(): BriefRecord[] {
   if (typeof window === "undefined") return [];
   try {
@@ -66,12 +76,11 @@ export async function listBriefs(): Promise<{
   try {
     const res = await fetch("/api/briefs", { cache: "no-store" });
     if (res.ok) {
-      const data = (await res.json()) as {
+      const data = await safeReadJson<{
         briefs?: BriefRecord[];
         supabaseEnabled?: boolean;
-      };
-      if (data.supabaseEnabled && Array.isArray(data.briefs)) {
-        // Merge server briefs with any unsynced local drafts
+      }>(res);
+      if (data?.supabaseEnabled && Array.isArray(data.briefs)) {
         const mergedMap = new Map<string, BriefRecord>();
         for (const item of local) mergedMap.set(item.id, item);
         for (const item of data.briefs) mergedMap.set(item.id, item);
@@ -105,11 +114,11 @@ export async function getBriefById(id: string): Promise<BriefRecord | null> {
       cache: "no-store",
     });
     if (res.ok) {
-      const data = (await res.json()) as {
+      const data = await safeReadJson<{
         brief?: BriefRecord;
         supabaseEnabled?: boolean;
-      };
-      if (data.supabaseEnabled && data.brief) {
+      }>(res);
+      if (data?.supabaseEnabled && data.brief) {
         upsertLocalBrief(data.brief);
         return data.brief;
       }
@@ -124,13 +133,13 @@ export async function getBriefById(id: string): Promise<BriefRecord | null> {
 export async function saveBrief(brief: BriefRecord): Promise<{
   brief: BriefRecord;
   persistedTo: "supabase" | "local";
+  warning?: string;
 }> {
   const stamped: BriefRecord = {
     ...brief,
     updatedAt: new Date().toISOString(),
   };
 
-  // Always save locally immediately for instant responsiveness
   upsertLocalBrief(stamped);
 
   try {
@@ -143,16 +152,24 @@ export async function saveBrief(brief: BriefRecord): Promise<{
       }),
     });
 
-    if (res.ok) {
-      const data = (await res.json()) as {
-        brief?: BriefRecord;
-        supabaseEnabled?: boolean;
+    const data = await safeReadJson<{
+      brief?: BriefRecord;
+      supabaseEnabled?: boolean;
+      error?: string;
+    }>(res);
+
+    if (res.ok && data?.supabaseEnabled && data.brief) {
+      const synced = { ...data.brief, persistenceSource: "supabase" as const };
+      upsertLocalBrief(synced);
+      return { brief: synced, persistedTo: "supabase" };
+    }
+
+    if (!res.ok && data?.error) {
+      return {
+        brief: { ...stamped, persistenceSource: "local" },
+        persistedTo: "local",
+        warning: data.error,
       };
-      if (data.supabaseEnabled && data.brief) {
-        const synced = { ...data.brief, persistenceSource: "supabase" as const };
-        upsertLocalBrief(synced);
-        return { brief: synced, persistedTo: "supabase" };
-      }
     }
   } catch {
     // Local fallback already persisted

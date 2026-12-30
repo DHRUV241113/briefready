@@ -20,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { ConflictPanel } from "@/components/ConflictPanel";
 import { EvidenceInspector } from "@/components/EvidenceInspector";
 import { FinalBriefView } from "@/components/FinalBriefView";
@@ -52,6 +53,7 @@ export default function BriefWorkspacePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
 
   const [brief, setBrief] = useState<BriefRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +81,7 @@ export default function BriefWorkspacePage() {
   const [newReqNegation, setNewReqNegation] = useState(false);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     let active = true;
     const id = params?.id;
     if (!id) return;
@@ -96,7 +99,7 @@ export default function BriefWorkspacePage() {
     return () => {
       active = false;
     };
-  }, [params?.id]);
+  }, [params?.id, authLoading, user]);
 
   // Apply patch + auto-recalculate readiness score + optional decision log entry
   const applyBriefUpdate = (

@@ -128,8 +128,20 @@ export default function LandingPage() {
         {/* Mobile Category Navigation Strip — always visible on phones */}
         <nav
           aria-label="Mobile categories"
-          className="no-scrollbar flex items-center gap-5 overflow-x-auto border-t border-slate-800/70 px-4 py-2.5 text-xs font-medium text-slate-300 md:hidden"
+          className="no-scrollbar flex items-center gap-3.5 overflow-x-auto border-t border-slate-800/70 px-3.5 py-2.5 text-[11px] font-medium text-slate-300 md:hidden"
         >
+          <Link
+            href="/login"
+            className="shrink-0 whitespace-nowrap font-semibold text-teal-400 transition-colors hover:underline"
+          >
+            Sign In
+          </Link>
+          <Link
+            href="/register"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            Register
+          </Link>
           <a
             href="#method"
             className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
@@ -159,18 +171,6 @@ export default function LandingPage() {
             className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
           >
             About
-          </Link>
-          <Link
-            href="/login"
-            className="shrink-0 whitespace-nowrap font-semibold text-teal-400 transition-colors hover:underline"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/register"
-            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
-          >
-            Register
           </Link>
         </nav>
       </header>

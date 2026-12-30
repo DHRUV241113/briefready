@@ -74,7 +74,7 @@ export function AppShell({
   actions?: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [health, setHealth] = useState<HealthState | null>(null);
@@ -311,7 +311,7 @@ export function AppShell({
                   </div>
                 )}
               </div>
-            ) : (
+            ) : authLoading ? null : (
               <Link
                 href="/login"
                 className="btn-secondary py-2 text-xs"

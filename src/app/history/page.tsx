@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FilePlus2, Lock, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { ReadinessRing } from "@/components/ReadinessRing";
 import { useToast } from "@/components/ToastProvider";
 import { deleteBrief, listBriefs } from "@/lib/storage";
@@ -12,6 +13,7 @@ import { formatBriefNumber, formatFullDate, truncateText } from "@/lib/utils";
 
 export default function HistoryPage() {
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
   const [briefs, setBriefs] = useState<BriefRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -20,11 +22,18 @@ export default function HistoryPage() {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading || !user) return;
+    let active = true;
+    setLoading(true);
     listBriefs().then((res) => {
+      if (!active) return;
       setBriefs(res.briefs);
       setLoading(false);
     });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

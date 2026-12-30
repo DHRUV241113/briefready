@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { ReadinessRing } from "@/components/ReadinessRing";
 import { useToast } from "@/components/ToastProvider";
 import { EXAMPLE_BAKERY_REQUEST, EXAMPLE_NEGATION_REQUEST } from "@/lib/constants";
@@ -24,22 +25,26 @@ import { formatBriefNumber, formatRelativeDate, truncateText } from "@/lib/utils
 
 export default function DashboardPage() {
   const { showToast } = useToast();
+  const { user, loading: authLoading } = useAuth();
   const [briefs, setBriefs] = useState<BriefRecord[]>([]);
   const [storageSource, setStorageSource] = useState<"supabase" | "local">("local");
   const [loading, setLoading] = useState(true);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
-  const loadBriefs = async () => {
-    setLoading(true);
-    const result = await listBriefs();
-    setBriefs(result.briefs);
-    setStorageSource(result.source);
-    setLoading(false);
-  };
-
   useEffect(() => {
-    loadBriefs();
-  }, []);
+    if (authLoading || !user) return;
+    let active = true;
+    setLoading(true);
+    listBriefs().then((result) => {
+      if (!active) return;
+      setBriefs(result.briefs);
+      setStorageSource(result.source);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   const stats = computeDashboardStats(briefs);
 

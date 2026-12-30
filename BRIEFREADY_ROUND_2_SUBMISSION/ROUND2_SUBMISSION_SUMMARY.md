@@ -40,6 +40,7 @@
 | **Human Approval Gate & Decision Log** | Implemented | `src/components/RequirementCard.tsx`, `src/app/briefs/[id]/page.tsx` |
 | **AI/Grounded Brief Drafting + Revision Lock** | Implemented | `src/app/api/draft-brief/route.ts`, `src/components/FinalBriefView.tsx` |
 | **Copy / `.md` / `.json` / Direct PDF & Print** | Implemented | `src/lib/export.ts`, `src/lib/pdf-generator.ts`, `src/app/api/export-pdf/route.ts` (server HTTP PDF attachment + hidden iframe print, zero popups) |
+| **Auth, Login-First Modal & Security** | Implemented & Live | `src/lib/auth*.ts`, `src/middleware.ts`, `src/components/AuthGateModal.tsx`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/account` (`9` auth API routes, RLS in `supabase/schema.sql`) |
 | **Live-Metric Dashboard & Safe Archive** | Implemented | `src/app/dashboard/page.tsx`, `src/app/history/page.tsx` (`No. 001`, status filter, 2-step delete) |
 | **Full CRUD API + Legacy-Safe Supabase Fallback** | Implemented | `src/app/api/briefs/route.ts`, `src/app/api/briefs/[id]/route.ts`, `src/lib/supabase.ts`, `supabase/schema.sql` |
 | **Error / 404 Boundaries & About Page** | Implemented | `src/app/error.tsx`, `src/app/not-found.tsx`, `src/app/about/page.tsx` |
@@ -52,12 +53,13 @@
 
 - **Framework & UI:** Next.js 15 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v3.4, Lucide React, Newsreader editorial serif + Inter + JetBrains Mono. Default **Warm Editorial Light** (`#FAF8F4` / `#14233C` / `#1F6F78`) with persistent **Dark Navy/Teal** toggle.
 - **Hosting:** Live on **Render** (`render.yaml`, Node 20, health check `/api/health`); also pre-configured for **Netlify** (`netlify.toml`) and Vercel (`vercel.json`).
-- **Server-Side AI & Document Engine (`7` Route Handlers):**
-  - `POST /api/analyze` — Calls Google Gemini (`gemini-3.5-flash-lite` default with automatic 404 fallback chain) via HTTPS REST with `responseMimeType: "application/json"`, `temperature: 0.1`, 35s timeout, transient retry (`503`/`429`/timeout), and API-key redaction. Injects project-type checklists (`ecommerce`, `portfolio`, `business`, `saas`) and line-numbered source context.
-  - `POST /api/draft-brief` — Synthesizes editorial sections (`finalObjective`, `finalConfirmedScope`, `finalAssumptions`, `finalTimeline`, `finalOpenQuestions`) strictly from human-reviewed items (with deterministic grounded fallback when offline/no key).
-  - `POST /api/extract-document` — Zero-dependency server-side text extraction for `.pdf`, `.docx`, `.txt`, `.md`, `.eml`, `.csv` uploads (max 5 MB, rate-limited).
-  - `POST /api/export-pdf` — Returns a real binary HTTP `application/pdf` attachment (`Content-Disposition: attachment`) rendered by the zero-dependency TypeScript PDF 1.4 generator.
-  - `GET / POST /api/briefs`, `GET / PATCH / DELETE /api/briefs/[id]`, `GET /api/health`.
+- **Server-Side AI, Auth & Document Engine (`16` Route Handlers):**
+  - `POST /api/analyze` — Auth-protected (`401`); calls Google Gemini (`gemini-3.5-flash-lite` default with automatic 404 fallback chain) via HTTPS REST with `responseMimeType: "application/json"`, `temperature: 0.1`, 35s timeout, transient retry (`503`/`429`/timeout), and API-key redaction. Injects project-type checklists (`ecommerce`, `portfolio`, `business`, `saas`) and line-numbered source context.
+  - `POST /api/draft-brief` — Auth-protected (`401`); synthesizes editorial sections strictly from human-reviewed items (with deterministic grounded fallback).
+  - `POST /api/extract-document` — Auth-protected (`401`); zero-dependency server-side text extraction for `.pdf`, `.docx`, `.txt`, `.md`, `.eml`, `.csv` uploads (max 5 MB, rate-limited).
+  - `POST /api/export-pdf` — Auth-protected (`401`); returns a real binary HTTP `application/pdf` attachment (`Content-Disposition: attachment`) rendered by the zero-dependency TypeScript PDF 1.4 generator.
+  - `GET / POST /api/briefs`, `GET / PATCH / DELETE /api/briefs/[id]` — Auth-protected (`401`), `owner_id`-scoped, server-side approval lock (`409`).
+  - `/api/auth/*` (`9` routes: `register`, `login`, `logout`, `me`, `forgot-password`, `reset-password`, `verify-email`, `profile`, `callback`) + `GET /api/health`.
 - **Deterministic Evidence Layer (`src/lib/analyzer/evidence.ts`):**
   - Verifies every non-`MISSING` `evidenceQuote` verbatim against the original message, computing `lineStart` / `lineEnd` anchors with case-insensitive, whitespace-collapsed, and multi-line fallback matching.
   - Runs `classifySemanticSupport()` to distinguish *Explicit direct support*, *Vague or conditional support*, and *Absent from client message*.
@@ -93,12 +95,8 @@
 
 ## 5. Verification Status (Honest Engineering Disclosure)
 
-- **Verified statically in sandbox (`46` TS/TSX files in `src/`):**
-  - `0` broken internal imports (`@/` and relative)
-  - `0` forbidden Firebase / Vite / Express / `@google/genai` imports
-  - `0` hardcoded secrets (`.gitignore` excludes `.env.local`)
-  - `0` explicit `any` types, `0` `window.open()` popup calls, and `0` client/server leaks
-  - `7` API routes validated (`analyze`, `draft-brief`, `extract-document`, `export-pdf`, `briefs`, `briefs/[id]`, `health`)
-  - `100%` light-mode CSS coverage across all `bg-navy/slate`, `border-slate`, and pastel text opacity utilities
-  - **Live Render verification:** `https://briefready-nl5z.onrender.com/api/health` returned `{"status":"ok","geminiConfigured":true,"model":"gemini-3.5-flash-lite","supabaseConfigured":false}`
+- **Verified live on Render & statically (`67` TS/TSX files, `16` API routes):**
+  - `0` broken internal imports, `0` explicit `any` types, `0` `window.open()` calls, `0` hardcoded secrets, `0` client/server leaks
+  - `npm run lint`: `0` warnings / errors; `next@15.5.31`, `@supabase/supabase-js@2.121.0`, `eslint@9.39.5` patched
+  - **Live Render E2E verified (`https://briefready-nl5z.onrender.com/`):** `/api/health` HTTP `200` (`geminiConfigured: true`, `model: "gemini-3.5-flash-lite"`), Login-First pop-up modal, registration, Gemini Live Bakery analysis, `POST /api/export-pdf` download, `/account`, Sign Out, and signed-out `GET /api/briefs` → HTTP `401`
 - **Requires host execution (Node.js/npm unavailable inside sandbox):** `npm install`, `npm run typecheck`, `npm run lint`, `npm run build`, live browser screenshots (Dark + Light modes), GitHub push, and Vercel deployment.

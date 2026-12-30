@@ -2,32 +2,30 @@
 
 > **Turning Client Requests Into Verified Project Briefs.**
 >
+> **Live App:** https://briefready-nl5z.onrender.com/  
+> **Repository:** https://github.com/DHRUV241113/briefready  
 > **Hackathon:** CodePulse – Round 2  
-> **Team:** 404 Founders  
-> **Members:** Dhruv Prajapati & Jay Prajapati
+> **Team:** 404 Founders (Dhruv Prajapati & Jay Prajapati)
 
-BriefReady is an AI-powered requirement verification platform built for freelance web designers. It converts vague client emails and chat messages into **evidence-backed, conflict-checked, human-approved project briefs** — preventing misunderstandings, hidden scope traps, and unpaid rework before development begins.
+BriefReady is an AI-powered requirement verification platform built for freelance web designers. It converts vague client emails, chat messages, and uploaded documents into **evidence-backed, conflict-checked, human-approved project briefs** — preventing misunderstandings, hidden scope traps, and unpaid rework before development begins.
 
 ---
 
-## Core Differentiation
-
-Unlike generic AI chatbots that summarize text and quietly fill in missing gaps with assumptions, **BriefReady enforces epistemic honesty**:
+## Core Capabilities
 
 1. **8-Stage Verification Pipeline**
-   - `STEP 1 – ANALYSE`: Understand the complete client request and intent.
-   - `STEP 2 – EXTRACT`: Break statements into atomic requirements and exclusions.
-   - `STEP 3 – LINK EVIDENCE`: Link every requirement to an **exact verbatim quotation** (deterministically verified in code).
-   - `STEP 4 – FIND CONFLICTS`: Detect tight budgets vs. expensive features, impossible deadlines, and contradictory requests.
-   - `STEP 5 – RANK IMPACT`: Classify impact (`Critical` / `High` / `Medium` / `Low`) across budget, timeline, scope, design, and technical risk.
-   - `STEP 6 – ASK CLIENT`: Generate specific, prioritized clarification questions ready to copy into email or WhatsApp.
-   - `STEP 7 – HUMAN REVIEW`: Approve, reject, edit, add, remove, or mark items as **TBC**.
-   - `STEP 8 – BUILD BRIEF`: Assemble the sign-off-ready project brief where **only human-approved items enter Locked Scope**.
-2. **4 Requirement Categories**: `CONFIRMED`, `UNCLEAR`, `MISSING` (no invented quote!), and `CLASH`.
-3. **Negation-Safe Extraction**: Statements like *"We don't need online payments."* are explicitly preserved as **Exclusions**, never inverted into requested features.
-4. **Interactive Source Evidence Highlighting**: Click any requirement or conflict statement to highlight its exact supporting quotation inside the original client request.
-5. **Deterministic Readiness Score (0–100)**: Transparent weighted score computed in TypeScript (never guessed by the LLM) that updates live as you approve items and resolve conflicts.
-6. **Zero-Friction Judge Demo**: Works immediately with **no mandatory login** and includes a clearly labeled **Demo Mode** fallback if `GEMINI_API_KEY` is not yet configured.
+   - `STEP 1 – ANALYSE` → `STEP 2 – EXTRACT` → `STEP 3 – LINK EVIDENCE` → `STEP 4 – FIND CONFLICTS` → `STEP 5 – RANK IMPACT` → `STEP 6 – ASK CLIENT` → `STEP 7 – HUMAN REVIEW` → `STEP 8 – BUILD BRIEF`.
+2. **4 Epistemic Statuses**: `CONFIRMED`, `UNCLEAR`, `MISSING` (no invented quote), and `CLASH` (budget/scope/timeline contradictions).
+3. **Negation-Safe Extraction**: Statements like *"We don't need online payments."* stay `CONFIRMED` with an **`EXCLUSION`** badge (`isNegation: true`).
+4. **Dual-Check Line-Numbered Evidence Inspector**: Verifies every non-`MISSING` quote verbatim against the source message with `L01` line anchors, semantic support checks, manual overrides, and persistent reviewer notes.
+5. **Context-Aware Intake & Document Upload**: 4 one-click presets (**Bakery**, **Clothing**, **Oakwood Studio**, **Negation Test**), domain checklists (`Auto`, `E-Commerce`, `Portfolio`, `Service Site`, `SaaS Site`), and zero-dependency **`.PDF`, `.DOCX`, `.TXT`, `.MD`, `.EML`, `.CSV` text extraction** (5 MB limit).
+6. **Direct PDF, Print, Markdown & JSON Export**: Zero-dependency server-streamed **multi-page A4 `.PDF` attachment** (`POST /api/export-pdf`, includes Client Sign-Off block), hidden-iframe **`Print`**, **`.MD`**, **`.JSON`**, and **Copy Brief**.
+7. **Authentication & Security (Login-First Gate)**:
+   - Dual-provider auth: **Supabase Auth** (when env vars configured) or built-in server-side **`scryptSync` + HMAC-SHA256 HttpOnly cookie** fallback (`AUTH_SESSION_SECRET`).
+   - Full flows: **Login**, **Register** (strength meter, confirm password, Terms checkbox), **Forgot Password**, **Reset Password**, **Email Verification**, and **Account Settings** (`/account`).
+   - **Login-First Pop-up Modal** intercepts any unauthenticated click on app options, redirects straight back to the clicked option after sign-in, and enforces `middleware.ts` + HTTP `401` across protected pages and API routes.
+   - Per-user `localStorage` namespacing + PostgreSQL **Row Level Security (`auth.uid() = owner_id`)** in `supabase/schema.sql`.
+8. **Deterministic Readiness Score (0–100)** & **Editorial Dual Theme** (Warm Editorial Light default with `Newsreader` serif + Dark Navy/Teal toggle).
 
 ---
 
@@ -35,182 +33,115 @@ Unlike generic AI chatbots that summarize text and quietly fill in missing gaps 
 
 | Layer | Technology |
 | --- | --- |
-| Framework | Next.js 15 (App Router) + React 19 |
+| Framework | Next.js `15.5.31` (App Router) + React `19.0.0` |
 | Language | TypeScript (`strict: true`) |
-| Styling | Tailwind CSS (Dark Navy + Teal SaaS theme) |
-| Icons | Lucide React |
-| AI Engine | Google Gemini API (`gemini-2.5-flash` via secure server-side route `/api/analyze`) |
-| Validation | Zod (request, AI JSON output, and persistence payload schemas) |
-| Database | Supabase PostgreSQL (optional — gracefully falls back to browser `localStorage`) |
-| Deployment | Vercel (`vercel.json` included) |
+| Styling | Tailwind CSS `3.4.17` (Warm Editorial Light + Dark Navy/Teal) |
+| AI Engine | Google Gemini API (`gemini-3.5-flash-lite` default + 404 fallback chain + Demo Mode fallback) |
+| Auth & Security | Supabase Auth / `scryptSync` + HMAC-SHA256 HttpOnly cookies, Edge middleware, rate limiting, Zod validation |
+| Documents & Export | Zero-dependency `node:zlib` `.pdf`/`.docx` parser + pure TypeScript PDF 1.4 generator |
+| Database | Supabase PostgreSQL (`profiles` + `briefs` with RLS) + user-scoped `localStorage` fallback |
+| Hosting | Live on **Render** (`render.yaml`, Node 20); `netlify.toml` & `vercel.json` also included |
 
 ---
 
-## Project Folder Structure
+## Project Structure
 
 ```text
 briefcode/
 ├── .env.example
 ├── .gitignore
+├── netlify.toml
 ├── next.config.ts
 ├── package.json
+├── package-lock.json
 ├── postcss.config.mjs
+├── render.yaml
 ├── tailwind.config.ts
 ├── tsconfig.json
 ├── vercel.json
-├── README.md
-├── docs/
-│   └── round3-readiness.md
-├── supabase/
-│   └── schema.sql
+├── public/images/                    # Studio editorial photographs
+├── docs/round3-readiness.md
+├── BRIEFREADY_ROUND_2_SUBMISSION/    # Round 2 PDF report & summary
+├── supabase/schema.sql               # Hardened briefs + profiles schema & strict RLS
 └── src/
+    ├── middleware.ts                 # Edge route protection (/analyze, /dashboard, /history, /briefs, /account)
     ├── app/
-    │   ├── globals.css
-    │   ├── layout.tsx
-    │   ├── page.tsx                  # Landing Page ("Agree Scope. Then Build.")
-    │   ├── dashboard/page.tsx        # Real-metrics Dashboard & Recent Projects
-    │   ├── analyze/page.tsx          # Client Request Input + 8-Stage Progress
-    │   ├── briefs/[id]/page.tsx      # Split-View Review Workspace & Export
-    │   ├── history/page.tsx          # Searchable Saved Briefs History
-    │   ├── about/page.tsx            # Team 404 Founders, Stack & Config Guide
-    │   └── api/
-    │       ├── analyze/route.ts      # Server-side Gemini pipeline + Demo fallback
-    │       ├── health/route.ts       # Safe env status endpoint (no secrets exposed)
-    │       └── briefs/
-    │           ├── route.ts          # GET / POST Supabase briefs
-    │           └── [id]/route.ts     # GET / PATCH / DELETE single brief
+    │   ├── page.tsx                  # Editorial landing page + mobile nav strip
+    │   ├── login/page.tsx            # Sign in
+    │   ├── register/page.tsx         # Create account + strength meter + verification
+    │   ├── forgot-password/page.tsx  # Reset request (anti-enumeration)
+    │   ├── reset-password/page.tsx   # Token/hash reset + expiry handling
+    │   ├── verify-email/page.tsx     # Email verification confirmation
+    │   ├── account/page.tsx          # Profile & password management
+    │   ├── dashboard/page.tsx        # Live metrics & recent projects (2-step delete)
+    │   ├── analyze/page.tsx          # Intake + presets + DocumentDropzone + stepper
+    │   ├── briefs/[id]/page.tsx      # Review, Inspector, Conflicts, Questions, Export
+    │   ├── history/page.tsx          # Searchable archive with status/mode filters
+    │   ├── about/page.tsx            # Team, stack, configuration & Round 3 roadmap
+    │   └── api/                      # 16 Node.js route handlers
+    │       ├── analyze/route.ts
+    │       ├── draft-brief/route.ts
+    │       ├── extract-document/route.ts
+    │       ├── export-pdf/route.ts
+    │       ├── health/route.ts
+    │       ├── briefs/route.ts & briefs/[id]/route.ts
+    │       └── auth/ (register, login, logout, me, forgot-password, reset-password, verify-email, profile, callback)
     ├── components/
-    │   ├── AppShell.tsx              # Responsive sidebar navigation + status indicator
-    │   ├── ConflictPanel.tsx         # Side-by-side conflicts & resolution workflow
-    │   ├── FinalBriefView.tsx        # Editable brief, deliverables checklist, PDF/MD/Copy
-    │   ├── Logo.tsx                  # BriefReady SVG logo & wordmark
-    │   ├── PipelineProgress.tsx      # Live 8-stage pipeline stepper
-    │   ├── QuestionsPanel.tsx        # Prioritized questions + Copy Questions
-    │   ├── ReadinessRing.tsx         # Deterministic 0–100 SVG score ring
-    │   ├── RequirementCard.tsx       # Approve / TBC / Reject / Edit / Delete card
-    │   ├── SourceHighlighter.tsx     # Verbatim source quote highlighter
-    │   ├── StatusBadge.tsx           # Status, Approval & Impact badges
-    │   └── ToastProvider.tsx         # Toast notifications
+    │   ├── AppShell.tsx, AuthProvider.tsx, AuthGateModal.tsx, AuthCardShell.tsx
+    │   ├── DocumentDropzone.tsx, EvidenceInspector.tsx, FinalBriefView.tsx
+    │   ├── ConflictPanel.tsx, QuestionsPanel.tsx, RequirementCard.tsx
+    │   └── SourceHighlighter.tsx, ReadinessRing.tsx, PipelineProgress.tsx, StatusBadge.tsx, ThemeProvider.tsx, ToastProvider.tsx, Logo.tsx
     └── lib/
-        ├── constants.ts              # Sample requests, pipeline steps, status styles
-        ├── export.ts                 # Markdown, Copy Questions & Print-to-PDF export
-        ├── scoring.ts                # Deterministic Readiness Score & dashboard stats
-        ├── storage.ts                # Unified Supabase + localStorage persistence
-        ├── supabase.ts               # Server-side Supabase client & row mappers
-        ├── types.ts                  # Zod schemas & TypeScript types
-        ├── utils.ts                  # Shared formatting & ID helpers
-        ├── analyzer/
-        │   ├── demo-engine.ts        # Intelligent Demo Mode analyzer (incl. negation safety)
-        │   ├── evidence.ts           # Deterministic verbatim quote & negation verifier
-        │   ├── gemini.ts             # Server-side Gemini REST client + JSON extraction
-        │   └── prompt.ts             # Anti-hallucination system & user prompts
-        └── evaluation/
-            └── types.ts              # Round 3 benchmark, metrics & privacy audit contracts
+        ├── auth.ts, auth-store.ts, auth-types.ts
+        ├── document-parser.ts, pdf-generator.ts, export.ts
+        ├── project-types.ts, scoring.ts, security.ts, storage.ts, supabase.ts, types.ts, constants.ts, utils.ts
+        ├── analyzer/ (demo-engine.ts, evidence.ts, gemini.ts, prompt.ts)
+        └── evaluation/types.ts
 ```
 
 ---
 
-## Local Setup Instructions
+## Local Setup & Commands
 
-### Prerequisites
-- Node.js 18+ (Node 20 LTS recommended)
-- npm 9+
-
-### 1. Install Dependencies
 ```bash
 npm install
+cp .env.example .env.local   # Optional — works out of the box with Demo Mode & local auth
+npm run dev                  # http://localhost:3000
 ```
 
-### 2. Configure Environment Variables (Optional for Demo, Required for Live AI / Cloud DB)
-```bash
-cp .env.example .env.local
-```
-
-Edit `.env.local`:
-```env
-# Google Gemini API (server-side only — get a key at https://aistudio.google.com/apikey)
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-
-# Optional Supabase Cloud Persistence
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
-```
-
-> **Note:** If `GEMINI_API_KEY` is omitted, BriefReady automatically runs in clearly labeled **Demo Mode** so every page and workflow remains fully testable.
-
-### 3. Set Up Supabase Database (Optional)
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor → New Query**.
-3. Paste and run the full contents of [`supabase/schema.sql`](./supabase/schema.sql).
-4. Copy your Project URL and Anon Key into `.env.local` (and Vercel env vars).
-
-### 4. Run Locally
-```bash
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000).
-
-### 5. Typecheck & Production Build
+Verification commands:
 ```bash
 npm run typecheck
+npm run lint
 npm run build
-npm start
+npm audit
+```
+
+### Environment Variables (Render / `.env.local`)
+```env
+# AI Engine (server-side only)
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# Optional Supabase Auth & PostgreSQL (run supabase/schema.sql first)
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+
+# Local auth session persistence (recommended when Supabase is not configured)
+AUTH_SESSION_SECRET=replace_with_a_long_random_hex_secret
+NEXT_PUBLIC_APP_URL=https://briefready-nl5z.onrender.com
 ```
 
 ---
 
-## Built-In Demo Test Cases
+## Security Highlights
 
-### Test Case 1 — Bakery Request (Scope, Budget & Timeline Clash)
-> *"Hey! Need a clean modern website for our bakery ASAP—maybe by next Friday? Should show our menu, online cake orders, and feel cozy like our shop. Budget is tight so keep it simple. Also please include live delivery tracking and we will send the final photos after you finish the design review on Tuesday."*
-
-Expected classification:
-- **CONFIRMED:** Bakery website, Menu display, Online cake orders
-- **CLASH:** Live delivery tracking vs. tight budget; Next Friday launch vs. post-Tuesday photo handoff
-- **UNCLEAR:** ASAP / next Friday, "cozy like our shop", "keep it simple", photo handoff timing
-- **MISSING:** Payment method, Revision terms, Exact budget, Delivery tracking provider / implementation details
-
-### Test Case 2 — Negative Statement Preservation
-> *"We don't need online payments or user accounts."*
-
-BriefReady marks these as **`CONFIRMED`** with an **`EXCLUSION`** badge (`isNegation: true`), ensuring excluded features never sneak into locked scope.
-
----
-
-## Deploying to Vercel
-
-1. Push this repository to GitHub (see below).
-2. Go to [vercel.com/new](https://vercel.com/new) and import your GitHub repo.
-3. Add environment variables in **Settings → Environment Variables**:
-   - `GEMINI_API_KEY` (required for live Gemini AI)
-   - `GEMINI_MODEL` (`gemini-2.5-flash`)
-   - `NEXT_PUBLIC_SUPABASE_URL` (optional)
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (optional)
-4. Click **Deploy**. Vercel detects Next.js automatically and uses `vercel.json`.
-
----
-
-## Publishing to GitHub
-
-```bash
-git init
-git add .
-git commit -m "feat: BriefReady CodePulse Round 2 MVP by Team 404 Founders"
-git branch -M main
-git remote add origin https://github.com/<your-username>/briefready.git
-git push -u origin main
-```
-
----
-
-## Security & Privacy Notes
-
-- `GEMINI_API_KEY` is read strictly on the server inside `src/app/api/analyze/route.ts` and `src/lib/analyzer/gemini.ts`. It is never bundled into client JavaScript.
-- API responses redact key values if provider error bodies echo them.
-- All incoming requests and AI JSON responses are validated with **Zod**.
-- Users are reminded to remove personal client contact/payment info before submitting.
-- See [`docs/round3-readiness.md`](./docs/round3-readiness.md) for the planned Round 3 evaluation harness and privacy audit pipeline.
+- All API keys stay strictly server-side with automatic secret redaction in logs/errors.
+- Per-IP sliding-window rate limits (`429`) and `Content-Length` caps (`413`) on API routes.
+- HTTP security headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`, `Permissions-Policy`, `HSTS`) in `next.config.ts`.
+- HttpOnly, SameSite=Lax, Secure session cookies with `scryptSync`, `timingSafeEqual`, and single-use SHA-256 verification/reset tokens.
+- Server-side `isLockedApproved` lock (`409 Conflict`), immutable `createdAt`/`originalRequest`/`owner_id`, and strict Zod validation.
+- Patched dependencies (`next@15.5.31`, `@supabase/supabase-js@2.121.0`, `eslint@9.39.5`).
 
 ---
 

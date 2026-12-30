@@ -54,6 +54,7 @@ export function AuthGateModal({
       setMode(initialMode);
       setErrorMsg(null);
       setVerifyMsg(null);
+      setLoading(false);
     }
   }, [open, initialMode]);
 
@@ -98,6 +99,8 @@ export function AuthGateModal({
       }
 
       await onAuthenticated();
+      setLoading(false);
+      setPassword("");
       onClose();
       router.push(safeTarget);
       router.refresh();
@@ -168,6 +171,9 @@ export function AuthGateModal({
       }
 
       await onAuthenticated();
+      setLoading(false);
+      setPassword("");
+      setConfirmPassword("");
       onClose();
       router.push(safeTarget);
       router.refresh();
@@ -293,6 +299,7 @@ export function AuthGateModal({
                 id="modal-login-email"
                 type="email"
                 autoComplete="email"
+                autoFocus
                 required
                 disabled={loading}
                 value={email}

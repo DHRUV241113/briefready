@@ -32,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [provider, setProvider] = useState<AuthProviderKind>("local");
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [gateOpen, setGateOpen] = useState(false);
   const [gateTarget, setGateTarget] = useState("/dashboard");
@@ -123,15 +124,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const onProtectedRoute = isPathInPrefixes(pathname, PROTECTED_PREFIXES);
 
+  // Reset loggingOut flag once we leave protected routes after sign-out
+  useEffect(() => {
+    if (loggingOut && !onProtectedRoute) {
+      setLoggingOut(false);
+    }
+  }, [loggingOut, onProtectedRoute]);
+
   // If middleware allowed a request with a stale/expired cookie, force login modal
   useEffect(() => {
-    if (loading) return;
+    if (loading || loggingOut) return;
     if (onProtectedRoute && !user) {
       openAuthModal(pathname, undefined, "login");
     }
-  }, [loading, onProtectedRoute, user, pathname, openAuthModal]);
+  }, [loading, loggingOut, onProtectedRoute, user, pathname, openAuthModal]);
 
   const logout = useCallback(async () => {
+    setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch {
@@ -139,11 +148,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(null);
     setActiveStorageUser(null);
+    setGateOpen(false);
     router.push("/");
     router.refresh();
   }, [router]);
 
   const handleAuthenticated = useCallback(async () => {
+    setLoggingOut(false);
     await refreshUser();
   }, [refreshUser]);
 
@@ -153,11 +164,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
       <AuthGateModal
-        open={gateOpen || (!loading && onProtectedRoute && !user)}
+        open={gateOpen || (!loading && !loggingOut && onProtectedRoute && !user)}
         targetPath={gateTarget}
         targetLabel={gateLabel}
         initialMode={gateMode}
-        forced={!loading && onProtectedRoute && !user}
+        forced={!loading && !loggingOut && onProtectedRoute && !user}
         onClose={closeAuthModal}
         onAuthenticated={handleAuthenticated}
       />

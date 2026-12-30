@@ -27,6 +27,7 @@ export default function DashboardPage() {
   const [briefs, setBriefs] = useState<BriefRecord[]>([]);
   const [storageSource, setStorageSource] = useState<"supabase" | "local">("local");
   const [loading, setLoading] = useState(true);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const loadBriefs = async () => {
     setLoading(true);
@@ -45,6 +46,7 @@ export default function DashboardPage() {
   const handleDelete = async (id: string, title: string) => {
     await deleteBrief(id);
     setBriefs((prev) => prev.filter((b) => b.id !== id));
+    setPendingDeleteId(null);
     showToast("Brief deleted", { description: title, type: "info" });
   };
 
@@ -125,9 +127,9 @@ export default function DashboardPage() {
               sizes="(max-width: 1024px) 100vw, 66vw"
               className="object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/35 to-transparent" />
-            <div className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-teal-400/35 bg-navy-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-teal-300 backdrop-blur-sm">
-              <Sparkles className="h-3 w-3" /> Quick Start Workspace
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
+            <div className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-[#5eead4]/40 bg-[#14233C]/85 px-2.5 py-0.5 text-[11px] font-semibold text-[#FAF8F4] backdrop-blur-sm">
+              <Sparkles className="h-3 w-3 text-[#5eead4]" /> Quick Start Workspace
             </div>
           </div>
           <div className="p-5">
@@ -294,14 +296,33 @@ export default function DashboardPage() {
                       >
                         Open Workspace <ArrowRight className="h-3 w-3" />
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(brief.id, brief.projectTitle)}
-                        className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-300"
-                        aria-label={`Delete ${brief.projectTitle}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {pendingDeleteId === brief.id ? (
+                        <span className="inline-flex items-center gap-1.5 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(brief.id, brief.projectTitle)}
+                            className="font-semibold text-rose-300 hover:underline"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteId(null)}
+                            className="text-slate-400 hover:text-white"
+                          >
+                            Cancel
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteId(brief.id)}
+                          className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-300"
+                          aria-label={`Delete ${brief.projectTitle}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                   <ReadinessRing score={brief.readinessScore} size={68} label="Ready" />

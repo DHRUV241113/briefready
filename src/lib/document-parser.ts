@@ -378,7 +378,12 @@ function extractZipEntry(zip: Buffer, targetName: string): Buffer | null {
     }
 
     offset = dataEnd;
-    if ((flags & 0x08) !== 0 && compressedSize > 0 && zip.readUInt32LE(offset) === 0x08074b50) {
+    if (
+      (flags & 0x08) !== 0 &&
+      compressedSize > 0 &&
+      offset + 4 <= zip.length &&
+      zip.readUInt32LE(offset) === 0x08074b50
+    ) {
       offset += 16;
     }
   }

@@ -211,7 +211,7 @@ export function mapRowToRecord(row: SupabaseBriefRow): BriefRecord {
     deliverables: Array.isArray(row.deliverables) ? row.deliverables : [],
     pipelineStages: Array.isArray(row.pipeline_stages) ? row.pipeline_stages : [],
     analysisMode: row.analysis_mode === "gemini" ? "gemini" : "demo",
-    modelUsed: row.model_used || "gemini-2.5-flash",
+    modelUsed: row.model_used || "gemini-3.5-flash-lite",
     demoReason: row.demo_reason ?? null,
     readinessScore:
       typeof row.readiness_score === "number" ? row.readiness_score : 50,

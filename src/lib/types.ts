@@ -286,7 +286,7 @@ export const BriefRecordSchema = z.object({
   deliverables: z.array(DeliverableSchema).max(80),
   pipelineStages: z.array(PipelineStageSummarySchema).max(12).default([]),
   analysisMode: AnalysisModeSchema,
-  modelUsed: z.string().max(100).default("gemini-2.5-flash"),
+  modelUsed: z.string().max(100).default("gemini-3.5-flash-lite"),
   demoReason: z.string().max(600).nullable().default(null),
   readinessScore: z.number().min(0).max(100),
   finalBriefNotes: z.string().max(8000).default(""),

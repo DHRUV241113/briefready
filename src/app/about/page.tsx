@@ -34,17 +34,17 @@ const STACK = [
   },
   {
     name: "Tailwind CSS",
-    role: "Dark navy & teal SaaS design system with responsive layouts",
+    role: "Warm Editorial Light & Dark Navy dual theme with responsive mobile layouts",
     icon: Sparkles,
   },
   {
     name: "Google Gemini API",
-    role: "Server-side structured JSON requirement extraction & conflict audit",
+    role: "Server-side structured JSON extraction, 404 fallback chain & conflict audit",
     icon: Cpu,
   },
   {
-    name: "Zod Validation",
-    role: "Strict runtime validation for requests, AI outputs, and updates",
+    name: "PDF & Document Engine",
+    role: "Zero-dependency .PDF/.DOCX/.TXT upload parsing & direct multi-page PDF export",
     icon: ShieldCheck,
   },
   {
@@ -104,8 +104,8 @@ export default function AboutPage() {
               sizes="(max-width: 1024px) 100vw, 960px"
               className="object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-navy-950/15 to-transparent" />
-            <p className="absolute bottom-3 left-4 font-mono text-[11px] font-medium text-white/90">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+            <p className="absolute bottom-3 left-4 rounded px-2.5 py-1 font-mono text-[11px] font-medium bg-black/55 text-[#FAF8F4]">
               Evidence-first scope alignment before design &amp; development begin
             </p>
           </div>
@@ -171,11 +171,11 @@ export default function AboutPage() {
             <strong className="text-amber-300">Demo Mode</strong> with browser
             storage so judges never hit a login wall or missing-key error. Add
             environment variables in <code className="rounded bg-navy-950 px-1.5 py-0.5 font-mono text-xs text-teal-300">.env.local</code>{" "}
-            or Vercel to enable live Gemini AI and Supabase cloud sync:
+            or Render to enable live Gemini AI and Supabase cloud sync:
           </p>
           <pre className="overflow-x-auto rounded-xl border border-slate-800 bg-navy-950 p-4 font-mono text-xs leading-relaxed text-slate-200">
 {`GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 # Optional Supabase cloud persistence
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co

@@ -213,6 +213,7 @@ html.light .text-sky-100 {
 
 html.light .text-teal-200,
 html.light .text-teal-300,
+html.light .text-teal-300\/80,
 html.light .text-teal-400 {
   color: #1f6f78 !important;
 }
@@ -225,6 +226,7 @@ html.light .text-emerald-400 {
 
 html.light .text-amber-100\/90,
 html.light .text-amber-200,
+html.light .text-amber-200\/90,
 html.light .text-amber-300,
 html.light .text-amber-400 {
   color: #94631e !important;
@@ -232,11 +234,13 @@ html.light .text-amber-400 {
 
 html.light .text-rose-200,
 html.light .text-rose-300,
+html.light .text-rose-300\/90,
 html.light .text-rose-400 {
   color: #9a3931 !important;
 }
 
 html.light .text-sky-300,
+html.light .text-sky-300\/90,
 html.light .text-sky-400 {
   color: #1c5b7d !important;
 }

@@ -13,7 +13,7 @@ export async function GET() {
     status: "ok",
     geminiConfigured,
     model: geminiConfigured
-      ? process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash"
+      ? process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite"
       : "briefready-demo-engine-v2",
     supabaseConfigured: isSupabaseConfigured(),
   });

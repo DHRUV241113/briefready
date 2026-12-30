@@ -353,6 +353,7 @@ export default function LandingPage() {
                     src={item.src}
                     alt={item.alt}
                     fill
+                    loading="eager"
                     sizes="(max-width: 768px) 100vw, 33vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />

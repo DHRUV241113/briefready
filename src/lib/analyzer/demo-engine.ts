@@ -628,7 +628,7 @@ function buildBakeryDemoAnalysis(
         id: "req_1",
         category: "Core Site",
         title: "Bakery website",
-        evidenceQuote: q("clean modern website for our bakery"),
+        evidenceQuote: q("website for our bakery"),
         isNegation: false,
         explanation:
           "Client explicitly requested a new website representing their bakery brand.",
@@ -1059,7 +1059,7 @@ function buildDynamicDemoAnalysis(
     { label: "admin dashboard/panel", regex: /\badmin\s+(?:panel|dashboard|portal)\b/i, exclusionKey: "admin" },
     { label: "marketplace", regex: /\bmarketplace\b/i, exclusionKey: "marketplace" },
     { label: "custom mobile app", regex: /\b(?:custom|mobile|ios|android)\s+app\b/i, exclusionKey: "app" },
-    { label: "booking system", regex: /\bbooking\s+(?:system|engine|portal)\b/i, exclusionKey: "booking" },
+    { label: "booking / reservation system", regex: /\b(?:table\s+booking|booking\s+(?:system|engine|portal)|online\s+booking|table\s+reservations?|reservations?)\b/i, exclusionKey: "booking" },
     { label: "e-commerce store", regex: /\be-?commerce\b/i, exclusionKey: "ecommerce" },
     { label: "online payments", regex: /\bonline\s+payments?\b/i, exclusionKey: "payment" },
     { label: "AI chatbot / recommendations", regex: /\b(?:ai\s+chatbot|ai\s+recommendation|machine\s+learning|chatbot)\b/i, exclusionKey: "ai" },
@@ -1300,8 +1300,12 @@ function buildDynamicDemoAnalysis(
     },
     {
       missing: !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2}|202\d)\b/i.test(normalizedSource),
-      title: "Exact calendar launch date missing",
-      explanation: "No firm calendar launch date or review milestones were confirmed.",
+      title: urgentDeadlineMatch
+        ? `Exact calendar date missing (client said "${urgentDeadlineMatch[0]}")`
+        : "Exact calendar launch date missing",
+      explanation: urgentDeadlineMatch
+        ? `Client referenced "${urgentDeadlineMatch[0]}" without confirming an exact calendar date, timezone, or approval cutoff.`
+        : "No firm calendar launch date or review milestones were confirmed.",
       impact: "High",
       areas: ["timeline"],
       question: "What is the exact target launch date, and are there any hard event deadlines?",

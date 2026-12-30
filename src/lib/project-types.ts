@@ -88,24 +88,43 @@ export function getProjectTypeOption(type: ProjectType | undefined): ProjectType
 }
 
 export function inferProjectType(source: string): Exclude<ProjectType, "auto"> {
-  const lower = source.toLowerCase();
+  // Strip negated clauses so "we don't need online payments" never forces ecommerce
+  const positiveText = source
+    .replace(
+      /\b(?:we\s+|i\s+)?(?:don'?t|do\s+not|won'?t|will\s+not)\s+(?:need|want|require)\s+[^.;!\n]+/gi,
+      " "
+    )
+    .replace(/\b(?:no\s+need\s+for|without|skip|exclude)\s+[^.;,!\n]+/gi, " ")
+    .toLowerCase();
+
+  // Cafes/restaurants focused on menu + table booking are local service sites unless ordering/checkout is requested
   if (
-    /\b(shop|store|clothing|apparel|bakery|cake|menu|checkout|e-?commerce|cart|sku|product(?:s)?|shipping|delivery|order(?:s|ing)?)\b/i.test(
-      lower
+    /\b(cafe|coffee\s+shop|restaurant|bistro|diner|clinic|salon|agency|consultancy)\b/i.test(
+      positiveText
+    ) &&
+    !/\b(cart|checkout|e-?commerce|sku|shipping|online\s+(?:food\s+)?orders?|delivery\s+tracking)\b/i.test(
+      positiveText
+    )
+  ) {
+    return "business";
+  }
+  if (
+    /\b(shop|store|clothing|apparel|bakery|cake|checkout|e-?commerce|cart|sku|product(?:s)?|shipping|delivery|online\s+orders?)\b/i.test(
+      positiveText
     )
   ) {
     return "ecommerce";
   }
   if (
     /\b(portfolio|architecture|studio|case stud(?:y|ies)|photographer|creative|gallery|residential)\b/i.test(
-      lower
+      positiveText
     )
   ) {
     return "portfolio";
   }
   if (
     /\b(saas|software|pricing tier|waitlist|trial|crm|landing page|startup|dashboard|api|product launch)\b/i.test(
-      lower
+      positiveText
     )
   ) {
     return "saas";

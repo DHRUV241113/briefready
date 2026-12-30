@@ -209,17 +209,20 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T
   throw lastError;
 }
 
-async function callGeminiJson(
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const FALLBACK_GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-2.5-flash",
+];
+
+async function callSingleGeminiModel(
+  model: string,
+  apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  maxOutputTokens = 4096
+  maxOutputTokens: number
 ): Promise<{ parsed: unknown; modelUsed: string }> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === "your_gemini_api_key_here") {
-    throw new Error("GEMINI_API_KEY_MISSING");
-  }
-
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -292,6 +295,48 @@ async function callGeminiJson(
       clearTimeout(timeout);
     }
   }, 1);
+}
+
+async function callGeminiJson(
+  systemPrompt: string,
+  userPrompt: string,
+  maxOutputTokens = 4096
+): Promise<{ parsed: unknown; modelUsed: string }> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === "your_gemini_api_key_here") {
+    throw new Error("GEMINI_API_KEY_MISSING");
+  }
+
+  const preferred = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  // Auto-fallback when a configured model returns 404 (e.g. retired gemini-2.5-flash)
+  const candidates = Array.from(
+    new Set([preferred, ...FALLBACK_GEMINI_MODELS])
+  );
+
+  let lastError: unknown;
+  for (const model of candidates) {
+    try {
+      return await callSingleGeminiModel(
+        model,
+        apiKey,
+        systemPrompt,
+        userPrompt,
+        maxOutputTokens
+      );
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isModelUnavailable =
+        msg.includes("HTTP 404") ||
+        msg.includes("no longer available") ||
+        msg.includes("not found");
+      if (isModelUnavailable) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
 }
 
 export async function analyzeWithGemini(

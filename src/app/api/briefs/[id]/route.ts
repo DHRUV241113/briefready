@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  attachRefreshedSessionCookies,
+  getServerSession,
+  getUserScopedSupabaseClient,
+} from "@/lib/auth";
 import { calculateReadinessScore, deriveBriefStatus } from "@/lib/scoring";
 import {
   checkContentLength,
@@ -40,11 +45,18 @@ export async function GET(req: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Invalid brief ID." }, { status: 400 });
   }
 
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ supabaseEnabled: false, brief: null });
   }
 
-  const supabase = getServerSupabaseClient();
+  const supabase =
+    (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+    getServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ supabaseEnabled: false, brief: null });
   }
@@ -53,6 +65,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
     .from("briefs")
     .select("*")
     .eq("id", id)
+    .eq("owner_id", session.user.id)
     .maybeSingle();
 
   if (error) {
@@ -74,10 +87,13 @@ export async function GET(req: NextRequest, context: RouteContext) {
     );
   }
 
-  return NextResponse.json({
-    supabaseEnabled: true,
-    brief: mapRowToRecord(data as SupabaseBriefRow),
-  });
+  return attachRefreshedSessionCookies(
+    NextResponse.json({
+      supabaseEnabled: true,
+      brief: mapRowToRecord(data as SupabaseBriefRow),
+    }),
+    session
+  );
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
@@ -91,6 +107,11 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   const id = validateId(rawId);
   if (!id) {
     return NextResponse.json({ error: "Invalid brief ID." }, { status: 400 });
+  }
+
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
   if (!isSupabaseConfigured()) {
@@ -112,7 +133,9 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     );
   }
 
-  const supabase = getServerSupabaseClient();
+  const supabase =
+    (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+    getServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ supabaseEnabled: false });
   }
@@ -121,6 +144,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
     .from("briefs")
     .select("*")
     .eq("id", id)
+    .eq("owner_id", session.user.id)
     .maybeSingle();
 
   if (fetchError) {
@@ -183,11 +207,12 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   }
 
   const md = buildCompleteBriefMarkdown(mergedResult.data);
-  const row = mapRecordToRow(mergedResult.data, md);
+  const row = mapRecordToRow(mergedResult.data, md, session.user.id);
   let { data: updated, error: updateError } = await supabase
     .from("briefs")
     .update(row)
     .eq("id", id)
+    .eq("owner_id", session.user.id)
     .select("*")
     .single();
 
@@ -231,11 +256,18 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Invalid brief ID." }, { status: 400 });
   }
 
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ supabaseEnabled: false, deleted: false });
   }
 
-  const supabase = getServerSupabaseClient();
+  const supabase =
+    (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+    getServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ supabaseEnabled: false, deleted: false });
   }
@@ -244,6 +276,7 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
     .from("briefs")
     .delete()
     .eq("id", id)
+    .eq("owner_id", session.user.id)
     .select("id");
 
   if (error) {

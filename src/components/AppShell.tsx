@@ -4,19 +4,25 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ChevronDown,
   FilePlus2,
   FolderClock,
   Info,
   LayoutDashboard,
+  LogIn,
+  LogOut,
   Menu,
   Moon,
+  Settings,
   ShieldCheck,
   Sparkles,
   Sun,
+  User,
   X,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { useTheme } from "./ThemeProvider";
+import { useAuth } from "./AuthProvider";
 import { HACKATHON_NAME, TEAM_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +74,9 @@ export function AppShell({
   actions?: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [health, setHealth] = useState<HealthState | null>(null);
 
   useEffect(() => {
@@ -256,6 +264,62 @@ export function AppShell({
               </Link>
             )}
             <ThemeToggleButton compact />
+            {user ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-slate-700/80 bg-navy-850 px-2.5 py-2 text-xs font-medium text-slate-200 hover:border-teal-400/50 hover:text-white"
+                  aria-expanded={profileOpen}
+                  aria-label="Open profile menu"
+                >
+                  <User className="h-3.5 w-3.5 text-teal-400" />
+                  <span className="hidden max-w-[120px] truncate sm:inline">
+                    {user.fullName}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+                {profileOpen && (
+                  <div className="absolute right-0 z-40 mt-2 w-52 rounded-lg border border-slate-800 bg-navy-900 p-1.5 shadow-xl">
+                    <div className="border-b border-slate-800/80 px-2.5 py-2">
+                      <p className="truncate text-xs font-semibold text-white">
+                        {user.fullName}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-400">
+                        {user.email}
+                      </p>
+                    </div>
+                    <Link
+                      href="/account"
+                      onClick={() => setProfileOpen(false)}
+                      className="mt-1 flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-200 hover:bg-navy-800"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-teal-400" />
+                      Account Settings
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        void logout();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-rose-300 hover:bg-rose-500/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="btn-secondary py-2 text-xs"
+              >
+                <LogIn className="h-3.5 w-3.5 text-teal-400" />
+                <span className="hidden sm:inline">Sign In</span>
+              </Link>
+            )}
             {actions}
           </div>
         </header>

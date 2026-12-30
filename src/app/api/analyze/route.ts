@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession, getUserScopedSupabaseClient } from "@/lib/auth";
 import { INITIAL_PIPELINE_SUMMARIES } from "@/lib/constants";
 import {
   buildGroundedDraftBrief,
@@ -189,14 +190,18 @@ export async function POST(req: NextRequest) {
   baseBrief.readinessScore = calculateReadinessScore(baseBrief);
   baseBrief.briefStatus = deriveBriefStatus(baseBrief);
 
-  // Best-effort persistence to Supabase if configured
-  const supabase = getServerSupabaseClient();
-  if (supabase) {
+  // Best-effort persistence to Supabase if authenticated and configured
+  const session = await getServerSession();
+  const supabase = session
+    ? (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+      getServerSupabaseClient()
+    : null;
+  if (supabase && session) {
     try {
       const md = buildCompleteBriefMarkdown(baseBrief);
       let { error } = await supabase
         .from("briefs")
-        .insert(mapRecordToRow(baseBrief, md));
+        .insert(mapRecordToRow(baseBrief, md, session.user.id));
       if (error && isMissingColumnError(error.message)) {
         const retry = await supabase
           .from("briefs")

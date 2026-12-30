@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAuthProviderKind } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -16,5 +17,6 @@ export async function GET() {
       ? process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite"
       : "briefready-demo-engine-v2",
     supabaseConfigured: isSupabaseConfigured(),
+    authProvider: getAuthProviderKind(),
   });
 }

@@ -10,7 +10,7 @@ create extension if not exists "pgcrypto";
 
 create table if not exists public.briefs (
   id                    text primary key check (id ~ '^[a-zA-Z0-9_-]{3,80}$'),
-  owner_id              uuid null,
+  owner_id              uuid null references auth.users(id) on delete set null,
   project_title         text not null check (char_length(project_title) between 1 and 160),
   project_overview      text not null default '' check (char_length(project_overview) <= 3000),
   original_request      text not null check (char_length(original_request) between 1 and 30000),
@@ -21,7 +21,7 @@ create table if not exists public.briefs (
   deliverables          jsonb not null default '[]'::jsonb check (jsonb_typeof(deliverables) = 'array'),
   pipeline_stages       jsonb not null default '[]'::jsonb check (jsonb_typeof(pipeline_stages) = 'array'),
   analysis_mode         text not null default 'demo' check (analysis_mode in ('gemini', 'demo')),
-  model_used            text not null default 'gemini-2.5-flash' check (char_length(model_used) <= 100),
+  model_used            text not null default 'gemini-3.5-flash-lite' check (char_length(model_used) <= 100),
   demo_reason           text check (demo_reason is null or char_length(demo_reason) <= 600),
   readiness_score       integer not null default 50 check (readiness_score >= 0 and readiness_score <= 100),
   final_brief_notes     text not null default '' check (char_length(final_brief_notes) <= 8000),
@@ -94,6 +94,7 @@ begin
   new.updated_at = now();
   new.created_at = old.created_at;
   new.original_request = old.original_request;
+  new.owner_id = old.owner_id;
   return new;
 end;
 $$;
@@ -107,48 +108,86 @@ execute function public.set_briefs_updated_at();
 -- Enable Row-Level Security (RLS)
 alter table public.briefs enable row level security;
 
--- Hackathon Round 2 Demo Policy (login-free judge testing).
--- IMPORTANT: For production multi-user deployment, comment out the demo block
--- below and uncomment the strict auth.uid() policies right beneath it.
+-- =============================================================================
+-- USER PROFILES TABLE (Supabase Auth integration)
+-- =============================================================================
+create table if not exists public.profiles (
+  id         uuid primary key references auth.users(id) on delete cascade,
+  full_name  text not null default '' check (char_length(full_name) <= 100),
+  email      text not null default '' check (char_length(email) <= 160),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_auth_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name, email)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(coalesce(new.email, ''), '@', 1)),
+    coalesce(new.email, '')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row
+execute function public.handle_new_auth_user();
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "Users read own profile" on public.profiles;
+create policy "Users read own profile"
+  on public.profiles for select
+  using (auth.uid() = id);
+
+drop policy if exists "Users insert own profile" on public.profiles;
+create policy "Users insert own profile"
+  on public.profiles for insert
+  with check (auth.uid() = id);
+
+drop policy if exists "Users update own profile" on public.profiles;
+create policy "Users update own profile"
+  on public.profiles for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- =============================================================================
+-- STRICT MULTI-TENANT RLS FOR BRIEFS (enable with Supabase Auth)
+-- =============================================================================
+-- NOTE: Existing legacy rows with owner_id IS NULL stay protected from random
+-- authenticated users. Assign owner_id to migrate any historical brief.
 drop policy if exists "Allow demo read briefs" on public.briefs;
-create policy "Allow demo read briefs"
-  on public.briefs for select
-  using (true);
-
 drop policy if exists "Allow demo insert briefs" on public.briefs;
-create policy "Allow demo insert briefs"
-  on public.briefs for insert
-  with check (char_length(id) >= 3 and char_length(original_request) >= 8);
-
 drop policy if exists "Allow demo update briefs" on public.briefs;
-create policy "Allow demo update briefs"
-  on public.briefs for update
-  using (true)
-  with check (char_length(id) >= 3);
-
 drop policy if exists "Allow demo delete briefs" on public.briefs;
-create policy "Allow demo delete briefs"
-  on public.briefs for delete
-  using (true);
 
--- =============================================================================
--- PRODUCTION STRICT MULTI-TENANT RLS (enable once Supabase Auth is turned on)
--- =============================================================================
--- drop policy if exists "Allow demo read briefs" on public.briefs;
--- drop policy if exists "Allow demo insert briefs" on public.briefs;
--- drop policy if exists "Allow demo update briefs" on public.briefs;
--- drop policy if exists "Allow demo delete briefs" on public.briefs;
---
--- create policy "Owner read own briefs"
---   on public.briefs for select
---   using (auth.uid() = owner_id);
--- create policy "Owner insert own briefs"
---   on public.briefs for insert
---   with check (auth.uid() = owner_id);
--- create policy "Owner update own briefs"
---   on public.briefs for update
---   using (auth.uid() = owner_id)
---   with check (auth.uid() = owner_id);
--- create policy "Owner delete own briefs"
---   on public.briefs for delete
---   using (auth.uid() = owner_id);
+drop policy if exists "Owner read own briefs" on public.briefs;
+create policy "Owner read own briefs"
+  on public.briefs for select
+  using (auth.uid() = owner_id);
+
+drop policy if exists "Owner insert own briefs" on public.briefs;
+create policy "Owner insert own briefs"
+  on public.briefs for insert
+  with check (auth.uid() = owner_id and char_length(id) >= 3 and char_length(original_request) >= 8);
+
+drop policy if exists "Owner update own briefs" on public.briefs;
+create policy "Owner update own briefs"
+  on public.briefs for update
+  using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id and char_length(id) >= 3);
+
+drop policy if exists "Owner delete own briefs" on public.briefs;
+create policy "Owner delete own briefs"
+  on public.briefs for delete
+  using (auth.uid() = owner_id);

@@ -111,6 +111,12 @@ export default function LandingPage() {
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <ThemeToggleButton compact />
             <Link
+              href="/login"
+              className="hidden rounded-[3px] border border-slate-700/80 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-teal-400/50 hover:text-white sm:inline-flex"
+            >
+              Sign In
+            </Link>
+            <Link
               href="/analyze"
               className="editorial-nav-btn inline-flex items-center gap-1.5 rounded-[3px] bg-teal-500 px-3 py-2 text-xs font-medium text-navy-950 transition-colors hover:bg-teal-400 whitespace-nowrap sm:px-4 sm:text-sm"
             >

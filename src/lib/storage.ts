@@ -12,10 +12,24 @@ async function safeReadJson<T>(res: Response): Promise<T | null> {
   }
 }
 
+let activeStorageUserId: string | null = null;
+
+export function setActiveStorageUser(userId: string | null): void {
+  activeStorageUserId = userId && userId.trim() ? userId.trim() : null;
+}
+
+function getScopedStorageKey(): string {
+  // Namespace local briefs per authenticated user so accounts never share
+  // or leak each other's saved drafts inside the same browser.
+  return activeStorageUserId
+    ? `${LOCAL_STORAGE_KEY}:${activeStorageUserId}`
+    : `${LOCAL_STORAGE_KEY}:guest`;
+}
+
 function readLocalBriefs(): BriefRecord[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getScopedStorageKey());
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as BriefRecord[]) : [];
@@ -27,7 +41,7 @@ function readLocalBriefs(): BriefRecord[] {
 function writeLocalBriefs(briefs: BriefRecord[]): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(briefs));
+    window.localStorage.setItem(getScopedStorageKey(), JSON.stringify(briefs));
   } catch {
     // Ignore storage quota errors in restricted browsing modes
   }

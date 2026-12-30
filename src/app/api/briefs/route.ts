@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  attachRefreshedSessionCookies,
+  getServerSession,
+  getUserScopedSupabaseClient,
+} from "@/lib/auth";
 import { calculateReadinessScore, deriveBriefStatus } from "@/lib/scoring";
 import {
   checkContentLength,
@@ -30,13 +35,25 @@ export async function GET(req: NextRequest) {
   if (rateErr) return rateErr;
 
   if (!isSupabaseConfigured()) {
+    const session = await getServerSession();
+    if (!session) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     return NextResponse.json({
       supabaseEnabled: false,
       briefs: [],
     });
   }
 
-  const supabase = getServerSupabaseClient();
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  // Prefer user-scoped JWT client so PostgreSQL RLS (auth.uid() = owner_id) applies natively
+  const supabase =
+    (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+    getServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ supabaseEnabled: false, briefs: [] });
   }
@@ -44,6 +61,7 @@ export async function GET(req: NextRequest) {
   const { data, error } = await supabase
     .from("briefs")
     .select("*")
+    .eq("owner_id", session.user.id)
     .order("updated_at", { ascending: false })
     .limit(100);
 
@@ -60,7 +78,10 @@ export async function GET(req: NextRequest) {
   }
 
   const briefs = (data as SupabaseBriefRow[]).map(mapRowToRecord);
-  return NextResponse.json({ supabaseEnabled: true, briefs });
+  return attachRefreshedSessionCookies(
+    NextResponse.json({ supabaseEnabled: true, briefs }),
+    session
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -69,6 +90,11 @@ export async function POST(req: NextRequest) {
 
   const rateErr = checkRateLimit(req, "briefs:save", 40, 60_000);
   if (rateErr) return rateErr;
+
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ supabaseEnabled: false });
@@ -89,7 +115,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const supabase = getServerSupabaseClient();
+  const supabase =
+    (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+    getServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ supabaseEnabled: false });
   }
@@ -97,14 +125,20 @@ export async function POST(req: NextRequest) {
   const incoming = parsed.data.brief;
   const now = new Date().toISOString();
 
-  // Check if record already exists to enforce immutability & Terminal Approval Lock
+  // Check if record already exists to enforce ownership, immutability & Approval Lock
   const { data: existingRow } = await supabase
     .from("briefs")
-    .select("id, created_at, original_request, is_locked_approved, revision")
+    .select("id, owner_id, created_at, original_request, is_locked_approved, revision")
     .eq("id", incoming.id)
     .maybeSingle();
 
   if (existingRow) {
+    if (existingRow.owner_id && existingRow.owner_id !== session.user.id) {
+      return NextResponse.json(
+        { error: "You do not have permission to modify this brief." },
+        { status: 403 }
+      );
+    }
     const wasLocked = Boolean(existingRow.is_locked_approved);
     const reopening = incoming.isLockedApproved === false && incoming.revision > (existingRow.revision ?? 1);
     if (wasLocked && !reopening) {
@@ -129,7 +163,7 @@ export async function POST(req: NextRequest) {
   };
 
   const md = parsed.data.finalBriefMarkdown || buildCompleteBriefMarkdown(safeBrief);
-  const row = mapRecordToRow(safeBrief, md);
+  const row = mapRecordToRow(safeBrief, md, session.user.id);
   let { data, error } = await supabase
     .from("briefs")
     .upsert(row, { onConflict: "id" })

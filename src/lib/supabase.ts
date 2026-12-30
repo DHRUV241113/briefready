@@ -97,10 +97,12 @@ export interface SupabaseBriefRow {
 
 export function mapRecordToRow(
   brief: BriefRecord,
-  finalBriefMarkdown = ""
+  finalBriefMarkdown = "",
+  ownerId?: string | null
 ): SupabaseBriefRow {
   return {
     id: brief.id,
+    ...(ownerId ? { owner_id: ownerId } : {}),
     project_title: brief.projectTitle,
     project_overview: brief.projectOverview,
     original_request: brief.originalRequest,

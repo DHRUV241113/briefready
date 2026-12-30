@@ -550,19 +550,8 @@ export function exportBriefAsPdf(brief: BriefRecord): boolean {
     };
 
     iframe.onload = () => window.setTimeout(triggerPrint, 200);
-    if ("srcdoc" in iframe) {
-      iframe.srcdoc = cleanHtml;
-    } else {
-      const frameDoc = iframe.contentWindow?.document;
-      if (!frameDoc) {
-        iframe.remove();
-        return false;
-      }
-      frameDoc.open();
-      frameDoc.write(cleanHtml);
-      frameDoc.close();
-      window.setTimeout(triggerPrint, 300);
-    }
+    // All modern browsers support srcdoc; avoids dead-branch TS narrowing to 'never'.
+    iframe.srcdoc = cleanHtml;
     return true;
   } catch {
     return false;

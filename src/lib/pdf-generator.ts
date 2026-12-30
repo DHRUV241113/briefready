@@ -21,10 +21,12 @@ type PdfFont = "F1" | "F2" | "F3" | "F4" | "F5";
 // F1 = Helvetica, F2 = Helvetica-Bold, F3 = Courier, F4 = Times-Roman, F5 = Times-Italic
 
 function escPdf(text: string): string {
-  return text
+  return String(text ?? "")
+    .replace(/[\r\n\t]+/g, " ")
     .replace(/\\/g, "\\\\")
     .replace(/\(/g, "\\(")
     .replace(/\)/g, "\\)")
+    .replace(/\u00A0/g, " ")
     .replace(/[\u2014\u2015]/g, "--")
     .replace(/[\u2012\u2013]/g, "-")
     .replace(/[\u2018\u2019]/g, "'")
@@ -36,6 +38,12 @@ function escPdf(text: string): string {
     .replace(/\u2610/g, "[ ]")
     .replace(/\u2022/g, "-")
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, " ");
+}
+
+function truncateText(text: string, maxLen: number): string {
+  const clean = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, Math.max(1, maxLen - 3)).trimEnd()}...`;
 }
 
 function rgb(hex: string): string {
@@ -192,9 +200,9 @@ class EditorialPdfWriter {
       this.rect(MARGIN_X, cardY, 3.2, boxH, opts.badgeColor);
       this.text(MARGIN_X + 12, cardY + 14, opts.badge, 7.2, "F2", opts.badgeColor);
       if (opts.meta) {
-        this.text(MARGIN_X + 110, cardY + 14, opts.meta, 7.2, "F3", "#626A73");
+        this.text(MARGIN_X + 132, cardY + 14, truncateText(opts.meta, 48), 7.2, "F3", "#626A73");
       }
-      this.text(MARGIN_X + 12, cardY + 26, opts.title.slice(0, 78), 9.2, "F2", "#14233C");
+      this.text(MARGIN_X + 12, cardY + 26, truncateText(opts.title, 74), 9.2, "F2", "#14233C");
 
       let cy = cardY + 39;
       for (const ln of bodyLines) {
@@ -298,18 +306,26 @@ class EditorialPdfWriter {
 }
 
 export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
-  const briefNo = formatBriefNumber(brief.briefNumber);
+  const safeTitle = brief.projectTitle?.trim() || "Untitled Project Brief";
+  const safeRequirements = Array.isArray(brief.requirements) ? brief.requirements : [];
+  const safeConflicts = Array.isArray(brief.conflicts) ? brief.conflicts : [];
+  const safeDeliverables = Array.isArray(brief.deliverables) ? brief.deliverables : [];
+  const safeQuestions = Array.isArray(brief.questions) ? brief.questions : [];
+  const safeOriginal = brief.originalRequest || "No original client request recorded.";
+  const safeDate = brief.updatedAt || brief.createdAt || new Date().toISOString();
+
+  const briefNo = formatBriefNumber(brief.briefNumber || 1);
   const rev = String(brief.revision || 1).padStart(2, "0");
   const writer = new EditorialPdfWriter(
-    `${brief.projectTitle} — BriefReady`,
+    `${safeTitle} — BriefReady`,
     `NO. ${briefNo}  |  REV. ${rev}`
   );
 
   // Title Block
-  writer.text(MARGIN_X, writer.y, `Prepared for ${brief.clientName || "Client"}  |  Updated ${formatFullDate(brief.updatedAt)}`, 8, "F3", "#626A73");
+  writer.text(MARGIN_X, writer.y, `Prepared for ${brief.clientName || "Client"}  |  Updated ${formatFullDate(safeDate)}`, 8, "F3", "#626A73");
   writer.y += 22;
 
-  const titleLines = wrapLines(brief.projectTitle, 44);
+  const titleLines = wrapLines(safeTitle, 44);
   for (const tl of titleLines) {
     writer.text(MARGIN_X, writer.y, tl, 22, "F4", "#14233C");
     writer.y += 26;
@@ -317,12 +333,13 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
 
   const statusText = brief.isLockedApproved
     ? "LOCKED APPROVED"
-    : brief.briefStatus.replace(/_/g, " ").toUpperCase();
+    : String(brief.briefStatus || "draft").replace(/_/g, " ").toUpperCase();
+  const safeScore = Number.isFinite(brief.readinessScore) ? brief.readinessScore : 0;
   writer.text(
     MARGIN_X,
     writer.y + 2,
-    `Status: ${statusText}   |   Readiness Score: ${brief.readinessScore}/100   |   Engine: ${
-      brief.analysisMode === "gemini" ? brief.modelUsed : "Demo Mode"
+    `Status: ${statusText}   |   Readiness Score: ${safeScore}/100   |   Engine: ${
+      brief.analysisMode === "gemini" ? brief.modelUsed || "Gemini AI" : "Demo Mode"
     }`,
     8.2,
     "F2",
@@ -331,20 +348,20 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
   writer.y += 22;
 
   // Metrics Strip (4 boxes)
-  const approved = brief.requirements.filter((r) => r.approvalStatus === "approved");
-  const pendingOrTbc = brief.requirements.filter(
+  const approved = safeRequirements.filter((r) => r.approvalStatus === "approved");
+  const pendingOrTbc = safeRequirements.filter(
     (r) =>
       r.status !== "MISSING" &&
       r.approvalStatus !== "approved" &&
       r.approvalStatus !== "rejected"
   );
-  const missing = brief.requirements.filter(
+  const missing = safeRequirements.filter(
     (r) =>
       r.status === "MISSING" &&
       r.approvalStatus !== "approved" &&
       r.approvalStatus !== "rejected"
   );
-  const openConflicts = brief.conflicts.filter((c) => !c.resolved);
+  const openConflicts = safeConflicts.filter((c) => !c.resolved);
 
   const metrics = [
     { label: "APPROVED SCOPE", val: String(approved.length), col: "#1F6F78" },
@@ -440,12 +457,12 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
 
   // 5. Conflicts
   writer.sectionHeading("5.0", `Conflicts & Trade-Offs (${openConflicts.length} unresolved)`);
-  if (brief.conflicts.length === 0) {
+  if (safeConflicts.length === 0) {
     writer.paragraph("No direct conflicts detected.", { color: "#1F6F78", size: 8.6 });
   } else {
-    brief.conflicts.forEach((c) => {
+    safeConflicts.forEach((c) => {
       writer.card({
-        badge: c.resolved ? "RESOLVED" : `CONFLICT · ${c.severity.toUpperCase()}`,
+        badge: c.resolved ? "RESOLVED" : `CONFLICT · ${String(c.severity || "high").toUpperCase()}`,
         badgeColor: c.resolved ? "#1F6F78" : "#9A3931",
         title: c.title,
         body: `${c.description} Recommendation: ${c.recommendation}${
@@ -456,11 +473,11 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
   }
 
   // 6. Deliverables Checklist
-  writer.sectionHeading("6.0", `Deliverables Checklist (${brief.deliverables.length})`);
-  if (brief.deliverables.length === 0) {
+  writer.sectionHeading("6.0", `Deliverables Checklist (${safeDeliverables.length})`);
+  if (safeDeliverables.length === 0) {
     writer.paragraph("No deliverables defined yet.", { color: "#626A73", size: 8.5 });
   } else {
-    brief.deliverables.forEach((d) => {
+    safeDeliverables.forEach((d) => {
       const box = d.completed ? "[x]" : "[ ]";
       const tag = d.category === "conditional" ? " (conditional / TBC)" : "";
       writer.paragraph(`${box}  ${d.title}${tag}`, { size: 8.5, indent: 6, leading: 12 });
@@ -468,12 +485,12 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
   }
 
   // 7. Prioritized Client Questions
-  writer.sectionHeading("7.0", `Client Clarification Questions (${brief.questions.length})`);
-  if (brief.questions.length === 0) {
+  writer.sectionHeading("7.0", `Client Clarification Questions (${safeQuestions.length})`);
+  if (safeQuestions.length === 0) {
     writer.paragraph("No open clarification questions.", { color: "#626A73", size: 8.5 });
   } else {
-    brief.questions.forEach((q, idx) => {
-      const state = q.answered ? "ANSWERED" : q.priority.toUpperCase();
+    safeQuestions.forEach((q, idx) => {
+      const state = q.answered ? "ANSWERED" : String(q.priority || "high").toUpperCase();
       writer.paragraph(`${idx + 1}. [${state}] ${q.question}`, { font: "F2", size: 8.5, leading: 11.8 });
       if (q.reason) writer.paragraph(`Why it matters: ${q.reason}`, { size: 7.9, color: "#626A73", indent: 14, leading: 10.8 });
       if (q.answerText) writer.paragraph(`Client Answer: ${q.answerText}`, { size: 8, color: "#1F6F78", indent: 14, leading: 11 });
@@ -483,7 +500,7 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
 
   // 8. Original Client Request
   writer.sectionHeading("8.0", "Original Client Request (Preserved Verbatim)");
-  writer.paragraph(brief.originalRequest, { font: "F3", size: 7.6, color: "#2D3744", leading: 10.4, maxChars: 92 });
+  writer.paragraph(safeOriginal, { font: "F3", size: 7.6, color: "#2D3744", leading: 10.4, maxChars: 92 });
 
   // Client Sign-Off Block
   writer.ensureSpace(90);
@@ -501,22 +518,29 @@ export function generateBriefPdfBytes(brief: BriefRecord): Uint8Array {
   return writer.buildBytes();
 }
 
-export function downloadBriefPdfFile(brief: BriefRecord): void {
+export function downloadBriefPdfFile(brief: BriefRecord): string {
   const bytes = generateBriefPdfBytes(brief);
   const copy = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(copy).set(bytes);
   const blob = new Blob([copy], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const slug = brief.projectTitle
+  const slug = String(brief.projectTitle || "project")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48);
+  const filename = `brief-${formatBriefNumber(brief.briefNumber || 1)}-${slug || "project"}.pdf`;
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `brief-${formatBriefNumber(brief.briefNumber)}-${slug || "project"}.pdf`;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
   document.body.appendChild(a);
   a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  // Delay revocation so Safari, Firefox, and mobile browsers finish reading the Blob.
+  window.setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 10_000);
+  return filename;
 }

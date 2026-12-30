@@ -519,31 +519,81 @@ export function exportBriefAsPdf(brief: BriefRecord): boolean {
 </body>
 </html>`;
 
-  const printWin = window.open("", "_blank", "noopener,noreferrer,width=920,height=720");
-  if (!printWin) return false;
-  printWin.opener = null;
-  printWin.document.open();
-  printWin.document.write(html);
-  printWin.document.close();
-  return true;
+  // Note: passing "noopener" to window.open makes it return null per the HTML spec,
+  // breaking document.write(). Sever opener manually right after opening instead.
+  const printWin = window.open("", "_blank", "width=920,height=720");
+  if (printWin) {
+    try {
+      printWin.opener = null;
+      printWin.document.open();
+      printWin.document.write(html);
+      printWin.document.close();
+      return true;
+    } catch {
+      // Fall through to hidden iframe printing if browser restricted popup access.
+    }
+  }
+
+  // Fallback when popups are blocked: print via a temporary hidden iframe.
+  try {
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.setAttribute("aria-hidden", "true");
+    document.body.appendChild(iframe);
+
+    const frameDoc = iframe.contentWindow?.document;
+    if (!frameDoc) {
+      iframe.remove();
+      return false;
+    }
+    const frameHtml = html.replace(/<script>[\s\S]*?<\/script>/i, "");
+    frameDoc.open();
+    frameDoc.write(frameHtml);
+    frameDoc.close();
+    window.setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        window.setTimeout(() => iframe.remove(), 2_000);
+      }
+    }, 300);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  // Delay revocation so Safari, Firefox, and mobile browsers finish saving the Blob.
+  window.setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 10_000);
 }
 
 export function downloadMarkdownFile(brief: BriefRecord): void {
   const md = buildCompleteBriefMarkdown(brief);
   const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const slug = brief.projectTitle
+  const slug = String(brief.projectTitle || "project")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${slug || "briefready-project-brief"}.md`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(blob, `${slug || "briefready-project-brief"}.md`);
 }
 
 export function downloadJsonFile(brief: BriefRecord): void {
@@ -558,19 +608,15 @@ export function downloadJsonFile(brief: BriefRecord): void {
     2
   );
   const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const slug = brief.projectTitle
+  const slug = String(brief.projectTitle || "project")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `brief-${formatBriefNumber(brief.briefNumber)}-${slug || "project"}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(
+    blob,
+    `brief-${formatBriefNumber(brief.briefNumber || 1)}-${slug || "project"}.json`
+  );
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {

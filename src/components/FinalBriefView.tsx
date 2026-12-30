@@ -94,13 +94,17 @@ export function FinalBriefView({
 
   const handleDirectPdfDownload = () => {
     try {
-      downloadBriefPdfFile(brief);
-      showToast("PDF downloaded", {
-        description: "Saved verified multi-page project brief with Client Sign-Off block.",
+      const filename = downloadBriefPdfFile(brief);
+      showToast(`Downloaded ${filename}`, {
+        description: "Multi-page verified project brief with Client Sign-Off block.",
       });
-    } catch {
+    } catch (err) {
+      console.error("[BriefReady PDF]", err);
       showToast("Direct PDF download failed", {
-        description: "Use Print View -> Save as PDF as a fallback.",
+        description:
+          err instanceof Error
+            ? `${err.message} — try Print -> Save as PDF as a fallback.`
+            : "Use Print -> Save as PDF as a fallback.",
         type: "error",
       });
     }
@@ -109,12 +113,12 @@ export function FinalBriefView({
   const handlePrintPreview = () => {
     const opened = exportBriefAsPdf(brief);
     if (!opened) {
-      showToast("Popup blocked", {
-        description: "Use Download PDF instead — it works without popups!",
+      showToast("Print preview unavailable", {
+        description: "Use Download PDF instead — it saves the PDF directly!",
         type: "warning",
       });
     } else {
-      showToast("Print preview opened", {
+      showToast("Print dialog ready", {
         description: "Choose 'Save as PDF' in your browser print dialog.",
         type: "info",
       });

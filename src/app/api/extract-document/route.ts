@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "@/lib/auth";
 import { extractDocumentText } from "@/lib/document-parser";
 import {
   checkContentLength,
@@ -17,6 +18,14 @@ export async function POST(req: NextRequest) {
 
   const rateErr = checkRateLimit(req, "extract-document", 15, 60_000);
   if (rateErr) return rateErr;
+
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Please sign in first to upload documents." },
+      { status: 401 }
+    );
+  }
 
   let formData: FormData;
   try {

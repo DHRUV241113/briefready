@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "@/lib/auth";
 import { generateBriefPdfBytes } from "@/lib/pdf-generator";
 import { checkContentLength, checkRateLimit, sanitizePublicError } from "@/lib/security";
 import type { BriefRecord } from "@/lib/types";
@@ -21,6 +22,14 @@ export async function POST(req: NextRequest) {
 
   const rateErr = checkRateLimit(req, "export-pdf", 30, 60_000);
   if (rateErr) return rateErr;
+
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Please sign in first to export a PDF." },
+      { status: 401 }
+    );
+  }
 
   let payload: unknown = null;
   const contentType = (req.headers.get("content-type") || "").toLowerCase();

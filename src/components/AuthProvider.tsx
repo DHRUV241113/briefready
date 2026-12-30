@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { usePathname, useRouter } from "next/navigation";
 import type { AuthProviderKind, AuthUser } from "@/lib/auth-types";
 import { setActiveStorageUser } from "@/lib/storage";
+import { AuthGateModal } from "./AuthGateModal";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -11,10 +12,19 @@ interface AuthContextValue {
   provider: AuthProviderKind;
   refreshUser: () => Promise<AuthUser | null>;
   logout: () => Promise<void>;
+  openAuthModal: (targetPath?: string, label?: string, mode?: "login" | "register") => void;
+  closeAuthModal: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const PROTECTED_PREFIXES = ["/dashboard", "/history", "/briefs", "/account"];
+const PROTECTED_PREFIXES = ["/dashboard", "/history", "/briefs", "/account", "/analyze"];
+const GATED_LINK_PREFIXES = ["/dashboard", "/history", "/briefs", "/account", "/analyze", "/about"];
+
+function isPathInPrefixes(pathname: string, prefixes: string[]): boolean {
+  return prefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -22,6 +32,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [provider, setProvider] = useState<AuthProviderKind>("local");
   const [loading, setLoading] = useState(true);
+
+  const [gateOpen, setGateOpen] = useState(false);
+  const [gateTarget, setGateTarget] = useState("/dashboard");
+  const [gateLabel, setGateLabel] = useState<string | undefined>(undefined);
+  const [gateMode, setGateMode] = useState<"login" | "register">("login");
+
+  const openAuthModal = useCallback(
+    (targetPath = "/dashboard", label?: string, mode: "login" | "register" = "login") => {
+      setGateTarget(targetPath);
+      setGateLabel(label);
+      setGateMode(mode);
+      setGateOpen(true);
+    },
+    []
+  );
+
+  const closeAuthModal = useCallback(() => {
+    setGateOpen(false);
+  }, []);
 
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
@@ -56,16 +85,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshUser();
   }, [refreshUser]);
 
-  // If middleware allowed a request with a stale/expired cookie, redirect cleanly
+  // Global click gate: if signed out, clicking ANY app option pops up the
+  // Login-first modal instead of navigating directly to the option.
+  useEffect(() => {
+    const handleDocumentClick = (e: MouseEvent) => {
+      if (user) return;
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.target === "_blank") return;
+
+      const rawHref = anchor.getAttribute("href");
+      if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("mailto:") || rawHref.startsWith("http")) {
+        return;
+      }
+
+      try {
+        const parsed = new URL(rawHref, window.location.origin);
+        if (parsed.origin !== window.location.origin) return;
+        if (!isPathInPrefixes(parsed.pathname, GATED_LINK_PREFIXES)) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        const labelText = anchor.textContent?.replace(/\s+/g, " ").trim().slice(0, 48);
+        openAuthModal(`${parsed.pathname}${parsed.search}`, labelText || undefined, "login");
+      } catch {
+        // Ignore invalid URLs
+      }
+    };
+
+    document.addEventListener("click", handleDocumentClick, true);
+    return () => document.removeEventListener("click", handleDocumentClick, true);
+  }, [user, openAuthModal]);
+
+  const onProtectedRoute = isPathInPrefixes(pathname, PROTECTED_PREFIXES);
+
+  // If middleware allowed a request with a stale/expired cookie, force login modal
   useEffect(() => {
     if (loading) return;
-    const isProtected = PROTECTED_PREFIXES.some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-    );
-    if (isProtected && !user) {
-      router.replace(`/login?reason=expired&next=${encodeURIComponent(pathname)}`);
+    if (onProtectedRoute && !user) {
+      openAuthModal(pathname, undefined, "login");
     }
-  }, [loading, user, pathname, router]);
+  }, [loading, onProtectedRoute, user, pathname, openAuthModal]);
 
   const logout = useCallback(async () => {
     try {
@@ -75,13 +139,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(null);
     setActiveStorageUser(null);
-    router.push("/login");
+    router.push("/");
     router.refresh();
   }, [router]);
 
+  const handleAuthenticated = useCallback(async () => {
+    await refreshUser();
+  }, [refreshUser]);
+
   return (
-    <AuthContext.Provider value={{ user, loading, provider, refreshUser, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, provider, refreshUser, logout, openAuthModal, closeAuthModal }}
+    >
       {children}
+      <AuthGateModal
+        open={gateOpen || (!loading && onProtectedRoute && !user)}
+        targetPath={gateTarget}
+        targetLabel={gateLabel}
+        initialMode={gateMode}
+        forced={!loading && onProtectedRoute && !user}
+        onClose={closeAuthModal}
+        onAuthenticated={handleAuthenticated}
+      />
     </AuthContext.Provider>
   );
 }

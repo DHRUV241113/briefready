@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/history", "/briefs", "/account"];
+const PROTECTED_PREFIXES = ["/dashboard", "/history", "/briefs", "/account", "/analyze"];
 
 const AUTH_COOKIES = ["br_session", "br_access_token", "br_refresh_token"];
 
@@ -33,5 +33,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/history/:path*", "/briefs/:path*", "/account/:path*"],
+  matcher: ["/dashboard/:path*", "/history/:path*", "/briefs/:path*", "/account/:path*", "/analyze/:path*"],
 };

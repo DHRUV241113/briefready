@@ -21,10 +21,10 @@ export function AuthCardShell({
           <Logo href="/" size="md" showSubtitle />
           <div className="flex items-center gap-2.5">
             <Link
-              href="/analyze?sample=bakery"
+              href="/"
               className="btn-ghost py-2 text-xs"
             >
-              Demo Mode
+              Home
             </Link>
             <ThemeToggleButton compact />
           </div>

@@ -35,6 +35,14 @@ export async function POST(req: NextRequest) {
   const rateErr = checkRateLimit(req, "analyze", 20, 60_000);
   if (rateErr) return rateErr;
 
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Please sign in first to analyze a client request." },
+      { status: 401 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -190,13 +198,11 @@ export async function POST(req: NextRequest) {
   baseBrief.readinessScore = calculateReadinessScore(baseBrief);
   baseBrief.briefStatus = deriveBriefStatus(baseBrief);
 
-  // Best-effort persistence to Supabase if authenticated and configured
-  const session = await getServerSession();
-  const supabase = session
-    ? (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
-      getServerSupabaseClient()
-    : null;
-  if (supabase && session) {
+  // Best-effort persistence to Supabase if configured
+  const supabase =
+    (session.accessToken ? getUserScopedSupabaseClient(session.accessToken) : null) ||
+    getServerSupabaseClient();
+  if (supabase) {
     try {
       const md = buildCompleteBriefMarkdown(baseBrief);
       let { error } = await supabase

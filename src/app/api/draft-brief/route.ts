@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "@/lib/auth";
 import { buildGroundedDraftBrief } from "@/lib/analyzer/demo-engine";
 import { draftBriefWithGemini } from "@/lib/analyzer/gemini";
 import {
@@ -17,6 +18,14 @@ export async function POST(req: NextRequest) {
 
   const rateErr = checkRateLimit(req, "draft-brief", 20, 60_000);
   if (rateErr) return rateErr;
+
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Please sign in first to draft a brief." },
+      { status: 401 }
+    );
+  }
 
   let body: unknown;
   try {

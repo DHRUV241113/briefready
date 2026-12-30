@@ -160,6 +160,18 @@ export default function LandingPage() {
           >
             About
           </Link>
+          <Link
+            href="/login"
+            className="shrink-0 whitespace-nowrap font-semibold text-teal-400 transition-colors hover:underline"
+          >
+            Sign In
+          </Link>
+          <Link
+            href="/register"
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-teal-400"
+          >
+            Register
+          </Link>
         </nav>
       </header>
 

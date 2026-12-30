@@ -40,7 +40,7 @@ export function ThemeToggleButton({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={toggleTheme}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700/80 bg-navy-900 text-slate-300 transition-colors hover:border-teal-400/50 hover:text-white",
+        "inline-flex items-center justify-center gap-1.5 rounded-[4px] border border-slate-700/80 bg-navy-850 text-slate-300 transition-colors hover:border-teal-400/50 hover:text-white",
         compact ? "h-9 w-9 p-0" : "px-3 py-2 text-xs font-medium"
       )}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}

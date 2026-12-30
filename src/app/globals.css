@@ -60,8 +60,10 @@ html.light body {
 }
 
 html.light .bg-navy-950,
+html.light .bg-navy-950\/95,
 html.light .bg-navy-950\/90,
 html.light .bg-navy-950\/85,
+html.light .bg-navy-950\/80,
 html.light .bg-navy-950\/75,
 html.light .bg-navy-950\/70,
 html.light .bg-navy-950\/60,
@@ -94,8 +96,15 @@ html.light .bg-slate-800,
 html.light .bg-slate-800\/80,
 html.light .bg-slate-800\/70,
 html.light .bg-slate-800\/60,
-html.light .bg-slate-700\/60 {
+html.light .bg-slate-700\/60,
+html.light .bg-slate-700\/30 {
   background-color: #ece7dc !important;
+}
+
+/* Warm cream top bar & bottom hairline so headers never show a dark navy band */
+html.light header {
+  background-color: #f5f1e8 !important;
+  border-color: #ddd7cb !important;
 }
 
 html.light .surface-card {
@@ -235,7 +244,11 @@ html.light .border-slate-800\/90,
 html.light .border-slate-800\/80,
 html.light .border-slate-800\/70,
 html.light .border-slate-700,
-html.light .border-slate-700\/80 {
+html.light .border-slate-700\/80,
+html.light .border-slate-700\/70,
+html.light .border-slate-600,
+html.light .border-slate-600\/60,
+html.light .border-slate-500 {
   border-color: #ddd7cb !important;
 }
 

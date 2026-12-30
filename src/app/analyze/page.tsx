@@ -109,9 +109,9 @@ function AnalyzeFormInner() {
     setErrorMsg(null);
 
     const trimmed = clientRequest.trim();
-    if (trimmed.length < 12) {
+    if (trimmed.length < 8) {
       setErrorMsg(
-        "Please enter at least 12 characters describing a client request."
+        "Please enter at least 8 characters describing a client request."
       );
       return;
     }
@@ -136,10 +136,17 @@ function AnalyzeFormInner() {
         }),
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      let data: unknown = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        throw new Error("Server returned an unexpected response. Please try again.");
+      }
 
       if (!res.ok) {
-        throw new Error(data?.error || "Analysis request failed.");
+        const errObj = data as { error?: string } | null;
+        throw new Error(errObj?.error || "Analysis request failed.");
       }
 
       const payload = data as AnalyzeResponse;

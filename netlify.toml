@@ -1,0 +1,20 @@
+# =============================================================================
+# BriefReady — Netlify Deployment Configuration (Non-Vercel Hosting)
+# Docs: https://docs.netlify.com/frameworks/next-js/overview/
+# =============================================================================
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Cache-Control = "no-store"

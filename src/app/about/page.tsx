@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -93,6 +94,20 @@ export default function AboutPage() {
               </ul>
               <p className="mt-3 text-[11px] text-slate-400">{HACKATHON_NAME}</p>
             </div>
+          </div>
+
+          <div className="relative mt-6 aspect-[21/8] w-full overflow-hidden rounded-2xl border border-slate-700/70 bg-navy-950">
+            <Image
+              src="/images/studio-collaboration.jpg"
+              alt="Design team reviewing structured wireframe sketches in natural daylight"
+              fill
+              sizes="(max-width: 1024px) 100vw, 960px"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-navy-950/15 to-transparent" />
+            <p className="absolute bottom-3 left-4 font-mono text-[11px] font-medium text-white/90">
+              Evidence-first scope alignment before design &amp; development begin
+            </p>
           </div>
         </section>
 

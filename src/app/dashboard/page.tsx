@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertOctagon,
@@ -115,36 +116,45 @@ export default function DashboardPage() {
 
       {/* Quick Start Actions */}
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="surface-card flex flex-col justify-between p-5 lg:col-span-2">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/25 bg-teal-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-teal-300">
-              <Sparkles className="h-3 w-3" /> Quick Start
+        <div className="surface-card flex flex-col justify-between overflow-hidden lg:col-span-2">
+          <div className="relative h-32 w-full overflow-hidden bg-navy-850 sm:h-36">
+            <Image
+              src="/images/hero-workspace.jpg"
+              alt="Web designer workspace with wireframe brief and laptop"
+              fill
+              sizes="(max-width: 1024px) 100vw, 66vw"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/35 to-transparent" />
+            <div className="absolute bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-teal-400/35 bg-navy-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-teal-300 backdrop-blur-sm">
+              <Sparkles className="h-3 w-3" /> Quick Start Workspace
             </div>
-            <h2 className="mt-3 text-lg font-bold text-white">
+          </div>
+          <div className="p-5">
+            <h2 className="text-lg font-bold text-white">
               Verify a client message in under 30 seconds
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Paste a messy email or load one of the official CodePulse test
-              cases to see verbatim evidence linking, negation safety, and
-              conflict detection.
+              Paste a messy email or load one of the built-in test cases to inspect
+              verbatim evidence linking, negation safety, and conflict detection.
             </p>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            <Link href="/analyze" className="btn-primary py-2 text-xs">
-              Paste Client Request <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link href="/analyze?sample=bakery" className="btn-secondary py-2 text-xs">
-              Bakery Request
-            </Link>
-            <Link href="/analyze?sample=clothing" className="btn-secondary py-2 text-xs">
-              Clothing Demo
-            </Link>
-            <Link href="/analyze?sample=oakwood" className="btn-secondary py-2 text-xs">
-              Oakwood Studio
-            </Link>
-            <Link href="/analyze?sample=negation" className="btn-secondary py-2 text-xs">
-              Negation Case
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Link href="/analyze" className="btn-primary py-2 text-xs">
+                Paste Client Request <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link href="/analyze?sample=bakery" className="btn-secondary py-2 text-xs">
+                Bakery Request
+              </Link>
+              <Link href="/analyze?sample=clothing" className="btn-secondary py-2 text-xs">
+                Clothing Demo
+              </Link>
+              <Link href="/analyze?sample=oakwood" className="btn-secondary py-2 text-xs">
+                Oakwood Studio
+              </Link>
+              <Link href="/analyze?sample=negation" className="btn-secondary py-2 text-xs">
+                Negation Case
+              </Link>
+            </div>
           </div>
         </div>
 

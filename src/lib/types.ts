@@ -236,7 +236,7 @@ export const AnalyzeRequestSchema = z.object({
   clientRequest: z
     .string()
     .trim()
-    .min(12, "Please paste at least 12 characters of a client request.")
+    .min(8, "Please paste at least 8 characters of a client request.")
     .max(30000, "Client request must be under 30,000 characters."),
   projectHint: z.string().trim().max(120).optional(),
   clientName: z.string().trim().max(120).optional(),

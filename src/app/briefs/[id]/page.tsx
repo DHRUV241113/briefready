@@ -36,7 +36,6 @@ import {
   upsertLocalBrief,
 } from "@/lib/storage";
 import type {
-  AnalyzeResponse,
   ApprovalStatus,
   BriefRecord,
   DecisionLogEntry,
@@ -168,9 +167,15 @@ export default function BriefWorkspacePage() {
           projectType: brief.projectType,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Failed to regenerate.");
-      const regenerated = (data as AnalyzeResponse).brief;
+      const text = await res.text();
+      let data: { error?: string; brief?: BriefRecord } | null = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        throw new Error("Server returned an unexpected response. Please try again.");
+      }
+      if (!res.ok || !data?.brief) throw new Error(data?.error || "Failed to regenerate.");
+      const regenerated = data.brief;
       const updated: BriefRecord = {
         ...regenerated,
         id: brief.id,

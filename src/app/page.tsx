@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlertOctagon,
@@ -237,6 +238,88 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Real-World Studio Visual Showcase */}
+      <section className="border-b border-slate-800/70 bg-navy-900/35 py-16 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-teal-400">
+                Real Client Workflows
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                From messy inquiry to sign-off ready scope.
+              </h2>
+            </div>
+            <Link href="/analyze" className="btn-secondary shrink-0">
+              Try Your Own Request <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {[
+              {
+                src: "/images/hero-workspace.jpg",
+                alt: "Minimalist web designer desk at dusk with laptop, wireframe sketch, and brass pen",
+                tag: "Case 01 · E-Commerce Clash",
+                title: "Bakery Website & Live Tracking",
+                body: "Catches tight budget vs. real-time delivery tracking and late photo handoff before quoting.",
+                href: "/analyze?sample=bakery",
+                cta: "Test Bakery Case",
+              },
+              {
+                src: "/images/studio-collaboration.jpg",
+                alt: "Two designers reviewing printed wireframe sketches together in a daylight studio",
+                tag: "Case 02 · Client Sign-Off",
+                title: "Oakwood Architecture Redesign",
+                body: "Extracts 13-line email citations, flags optional PDF checkout, and prepares a client approval PDF.",
+                href: "/analyze?sample=oakwood",
+                cta: "Open Oakwood Brief",
+              },
+              {
+                src: "/images/brief-desk-studio.jpg",
+                alt: "Limestone desk with handwritten project brief wireframe notes and navy fountain pen",
+                tag: "Case 03 · Checklist Audit",
+                title: "Clothing Store Lookbook Demo",
+                body: "Flags missing SKU counts, checkout decisions, photography readiness, and CMS ownership automatically.",
+                href: "/analyze?sample=clothing",
+                cta: "Run Clothing Demo",
+              },
+            ].map((item) => (
+              <Link
+                key={item.title}
+                href={item.href}
+                className="group surface-card flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:border-teal-400/45"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-navy-850">
+                  <Image
+                    src={item.src}
+                    alt={item.alt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 left-3 rounded-full border border-teal-400/35 bg-navy-950/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-teal-300 backdrop-blur-sm">
+                    {item.tag}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-base font-bold text-white group-hover:text-teal-300">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 flex-1 text-xs leading-relaxed text-slate-400">
+                    {item.body}
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-teal-400">
+                    {item.cta} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

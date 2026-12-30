@@ -90,8 +90,16 @@ html.light .bg-navy-800\/80 {
 html.light .bg-slate-800,
 html.light .bg-slate-800\/80,
 html.light .bg-slate-800\/70,
-html.light .bg-slate-800\/60 {
+html.light .bg-slate-800\/60,
+html.light .bg-slate-700\/60 {
   background-color: #eae5da !important;
+}
+
+html.light .text-teal-100,
+html.light .text-amber-100,
+html.light .text-rose-100,
+html.light .text-sky-100 {
+  color: #14233c !important;
 }
 
 html.light .surface-card {

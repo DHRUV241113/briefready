@@ -935,12 +935,13 @@ function buildDynamicDemoAnalysis(
   const effectiveType =
     !projectType || projectType === "auto" ? inferProjectType(source) : projectType;
   const typeMeta = getProjectTypeOption(effectiveType);
-  const sentences = source
+
+  const normalizedSource = source.trim();
+  const sentences = normalizedSource
     .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
+    .map((s) => s.replace(/^[-*•\d.)]+\s+/, "").trim())
     .filter((s) => s.length >= 6);
 
-  const lower = source.toLowerCase();
   const requirements: AIAnalysisOutput["requirements"] = [];
   const conflicts: AIAnalysisOutput["conflicts"] = [];
   const questions: AIAnalysisOutput["questions"] = [];
@@ -962,26 +963,46 @@ function buildDynamicDemoAnalysis(
           : r.impactAreas.includes("technical")
             ? "Technical"
             : "Scope";
-    requirements.push({ id, category: r.category || defaultCategory, ...r });
+    requirements.push({
+      id,
+      category: r.category || defaultCategory,
+      ...r,
+      title: r.title.trim().slice(0, 180) || `Requirement ${reqCounter - 1}`,
+    });
     return id;
   };
 
   // 1. Detect explicit NEGATIVE statements FIRST (never flip negation!)
   const negationRegex =
-    /\b(don'?t\s+(?:need|want|require)|do\s+not\s+(?:need|want|require)|no\s+need\s+for|won'?t\s+(?:need|require)|without|skip)\s+([^.;,!\n]+)/gi;
+    /\b(?:(?:we\s+|i\s+)?(?:don'?t|do\s+not|won'?t|will\s+not)\s+(?:need|want|require)|no\s+need\s+(?:for|of)|without|skip|exclude|avoid|not\s+interested\s+in|\bno\s+(?=(?:online\s+payments?|payments?|login|auth|accounts?|user\s+accounts?|blog|e-?commerce|checkout|cart|app|mobile\s+app|tracking|chat|cms|seo|animations?|dark\s+mode|sign-?up|subscriptions?|admin)))([^.;,!\n]{2,60})/gi;
   let negMatch: RegExpExecArray | null;
   const negatedTopics: string[] = [];
+  const seenNegations = new Set<string>();
 
-  while ((negMatch = negationRegex.exec(source)) !== null) {
+  while ((negMatch = negationRegex.exec(normalizedSource)) !== null) {
     const fullPhrase = negMatch[0].trim();
-    const excludedObject = negMatch[2].trim();
-    const exact = findExactVerbatimMatch(source, fullPhrase);
-    negatedTopics.push(excludedObject.toLowerCase());
+    const rawTarget = (negMatch[1] || "").trim().replace(/^(any|a|an|the)\s+/i, "");
+    // Avoid capturing trailing unrelated clauses like "don't need login right now and also want menu"
+    const excludedObject = rawTarget
+      .split(/\b(?:but|however|although|also\s+want|also\s+need|please\s+include)\b/i)[0]
+      .replace(/[.,;!?]+$/, "")
+      .trim();
+    if (excludedObject.length < 2) continue;
+
+    const dedupeKey = excludedObject.toLowerCase();
+    if (seenNegations.has(dedupeKey)) continue;
+    seenNegations.add(dedupeKey);
+
+    const exact =
+      findExactVerbatimMatch(normalizedSource, fullPhrase) ??
+      findExactVerbatimMatch(normalizedSource, excludedObject);
+    negatedTopics.push(dedupeKey);
     pushReq({
+      category: "Exclusion",
       title: `No ${excludedObject} (explicit exclusion)`,
       evidenceQuote: exact ?? fullPhrase,
       isNegation: true,
-      explanation: `Client explicitly stated they do NOT want ${excludedObject}. Treat this as out-of-scope so time and budget are not spent building it.`,
+      explanation: `Client explicitly excluded "${excludedObject}". Treat this as out-of-scope so time and budget are not spent building it.`,
       classificationReason:
         "Negative statement preserved verbatim as a confirmed scope exclusion.",
       status: "CONFIRMED",
@@ -993,144 +1014,270 @@ function buildDynamicDemoAnalysis(
   const isExcluded = (keyword: string) =>
     negatedTopics.some((t) => t.includes(keyword));
 
-  // 2. Detect explicit positive requests from sentences
-  const vagueWordMap: Array<{ word: string; reason: string; area: "design" | "timeline" | "scope" | "budget" }> = [
-    { word: "asap", reason: "No concrete launch date or milestone specified.", area: "timeline" },
-    { word: "soon", reason: "Open-ended timeframe without a hard deadline.", area: "timeline" },
-    { word: "next month", reason: "Needs an exact calendar date and launch window.", area: "timeline" },
-    { word: "next week", reason: "Aggressive window without confirmed asset/review dates.", area: "timeline" },
-    { word: "modern", reason: "Subjective design adjective — needs reference examples.", area: "design" },
-    { word: "minimal", reason: "Aesthetic direction needs visual references and spacing preferences.", area: "design" },
-    { word: "clean", reason: "Subjective visual description without concrete UI references.", area: "design" },
-    { word: "cozy", reason: "Emotional tone — requires brand colors, typography, or imagery cues.", area: "design" },
-    { word: "warm", reason: "Subjective tone — needs visual examples or palette guidance.", area: "design" },
-    { word: "simple", reason: "Undefined scope boundary (page count, features, or CMS?).", area: "scope" },
-    { word: "easy to use", reason: "Not measurable without defining target users or UX benchmarks.", area: "design" },
-    { word: "tight", reason: "Budget constraint lacks a numeric maximum amount.", area: "budget" },
-    { word: "cheap", reason: "Budget expectation is unspecified and subjective.", area: "budget" },
-    { word: "fast", reason: "Could mean delivery speed or site performance — needs clarity.", area: "timeline" },
-    { word: "maybe", reason: "Tentative language — decision not finalized.", area: "scope" },
-  ];
+  // 2. Plain-English + symbol budget detection (handles "$500", "500 dollars", "50k INR", "Rs 20000")
+  const budgetSymbolMatch = normalizedSource.match(
+    /(?:\$|₹|€|£|USD|INR|EUR|GBP|Rs\.?)\s?(\d[\d,]*(?:\.\d+)?)\s*([kK])?/i
+  );
+  const budgetWordMatch = normalizedSource.match(
+    /(\d[\d,]*(?:\.\d+)?)\s*([kK])?\s*(?:dollars?|usd|rupees?|inr|rs\.?|euros?|eur|pounds?|gbp|bucks)/i
+  );
+  const foundBudgetToken = budgetSymbolMatch?.[0]?.trim() || budgetWordMatch?.[0]?.trim() || null;
 
-  const foundBudgetNumber = source.match(/(\$|₹|€|£)\s?\d[\d,.kK]*/);
-  const hasTightBudget = /\b(tight|low budget|small budget|cheap|limited budget|affordable)\b/i.test(source);
+  const parseNumericBudget = (): { amount: number; currency: string } | null => {
+    const m = budgetSymbolMatch || budgetWordMatch;
+    if (!m) return null;
+    const rawNum = parseFloat((m[1] || "0").replace(/,/g, ""));
+    if (!Number.isFinite(rawNum) || rawNum <= 0) return null;
+    const mult = m[2] ? 1000 : 1;
+    const full = m[0].toLowerCase();
+    const currency =
+      full.includes("₹") || full.includes("inr") || full.includes("rs") || full.includes("rupee")
+        ? "INR"
+        : full.includes("€") || full.includes("eur")
+          ? "EUR"
+          : full.includes("£") || full.includes("gbp") || full.includes("pound")
+            ? "GBP"
+            : "USD";
+    return { amount: rawNum * mult, currency };
+  };
+  const numericBudget = parseNumericBudget();
+  const isLowNumericBudget = Boolean(
+    numericBudget &&
+      ((numericBudget.currency === "INR" && numericBudget.amount <= 20000) ||
+        (numericBudget.currency !== "INR" && numericBudget.amount <= 600))
+  );
+  const hasTightBudget =
+    /\b(tight(?:\s+budget)?|low\s+budget|small\s+budget|cheap|limited\s+budget|affordable|minimal\s+budget|bootstrap)\b/i.test(
+      normalizedSource
+    ) || isLowNumericBudget;
+
+  // 3. Complex scope candidates
   const complexCandidates: Array<{ label: string; regex: RegExp; exclusionKey: string }> = [
     { label: "live delivery tracking", regex: /\blive\s+(?:delivery\s+)?tracking\b/i, exclusionKey: "tracking" },
-    { label: "real-time tracking", regex: /\breal[- ]?time\b/i, exclusionKey: "real-time" },
-    { label: "admin panel", regex: /\badmin\s+panel\b/i, exclusionKey: "admin" },
+    { label: "real-time tracking", regex: /\breal[- ]?time\s+(?:tracking|updates?|chat|map)\b/i, exclusionKey: "tracking" },
+    { label: "real-time features", regex: /\breal[- ]?time\b/i, exclusionKey: "real-time" },
+    { label: "admin dashboard/panel", regex: /\badmin\s+(?:panel|dashboard|portal)\b/i, exclusionKey: "admin" },
     { label: "marketplace", regex: /\bmarketplace\b/i, exclusionKey: "marketplace" },
-    { label: "custom app", regex: /\bcustom\s+app\b/i, exclusionKey: "app" },
-    { label: "booking system", regex: /\bbooking\s+system\b/i, exclusionKey: "booking" },
-    { label: "e-commerce", regex: /\be-?commerce\b/i, exclusionKey: "ecommerce" },
+    { label: "custom mobile app", regex: /\b(?:custom|mobile|ios|android)\s+app\b/i, exclusionKey: "app" },
+    { label: "booking system", regex: /\bbooking\s+(?:system|engine|portal)\b/i, exclusionKey: "booking" },
+    { label: "e-commerce store", regex: /\be-?commerce\b/i, exclusionKey: "ecommerce" },
     { label: "online payments", regex: /\bonline\s+payments?\b/i, exclusionKey: "payment" },
+    { label: "AI chatbot / recommendations", regex: /\b(?:ai\s+chatbot|ai\s+recommendation|machine\s+learning|chatbot)\b/i, exclusionKey: "ai" },
+    { label: "user accounts & login", regex: /\b(?:user\s+accounts?|member\s+login|authentication|login\s+system)\b/i, exclusionKey: "login" },
   ];
   const matchedComplex = complexCandidates.find(
-    (c) => !isExcluded(c.exclusionKey) && c.regex.test(source)
+    (c) => !isExcluded(c.exclusionKey) && c.regex.test(normalizedSource)
   );
   const matchedComplexQuote = matchedComplex
-    ? findExactVerbatimMatch(source, source.match(matchedComplex.regex)?.[0])
+    ? findExactVerbatimMatch(normalizedSource, normalizedSource.match(matchedComplex.regex)?.[0])
     : null;
 
-  // Extract positive non-negation sentences into confirmed requirements
+  // 4. Urgent deadline & late-asset detection
+  const urgentDeadlineMatch = normalizedSource.match(
+    /\b(asap|tomorrow|today|tonight|in\s+[1-3]\s+days?|within\s+[1-3]\s+days?|by\s+this\s+friday|by\s+monday|next\s+friday|this\s+week|right\s+away|urgently?)\b/i
+  );
+  const lateAssetMatch = normalizedSource.match(
+    /\b(?:send|share|provide)\s+(?:the\s+)?(?:final\s+)?(?:photos?|images?|copy|content|logo|assets?)\s+(?:after|later|next\s+week|once|post)\b[^.;!\n]*/i
+  );
+
+  // 5. Extract positive non-negation sentences into confirmed requirements (verbatim quotes only!)
   const positiveReqIds: string[] = [];
+  const greetingOnly = /^(hi|hello|hey|greetings|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|best(?:\s+regards)?)[!.,\s]*$/i;
+  const pureNegationOnly =
+    /^(?:we\s+|i\s+)?(?:don'?t|do\s+not|won'?t|will\s+not)\s+(?:need|want|require)|^no\s+need\s+(?:for|of)|^no\s+(?:online\s+payments?|payments?|login|accounts?|blog|checkout|cart|app)/i;
+  const pureMetaOnly = /^(budget|deadline|launch|timeline)\s*(?:is|around|:)?\s*(?:\$|₹|€|£)?[\d,.kK\s]+$/i;
+
   for (const sentence of sentences) {
-    if (
-      /\b(don'?t\s+(?:need|want|require)|do\s+not\s+(?:need|want|require)|no\s+need\s+for|won'?t\s+(?:need|require))\b/i.test(
-        sentence
-      ) &&
-      !/\b(want|need|should|build|include|showcase|create|require)\b/i.test(
-        sentence.replace(/\b(don'?t|do\s+not|won'?t)\s+(?:need|want|require)[^.;,!\n]*/gi, "")
+    if (positiveReqIds.length >= 6) break;
+    if (greetingOnly.test(sentence)) continue;
+    if (sentence.length < 8) continue;
+
+    // Skip sentences that are purely a negative exclusion (already captured above with isNegation: true)
+    const strippedNeg = sentence
+      .replace(
+        /,?\s*(?:and\s+)?\b(?:we\s+|i\s+)?(?:don'?t|do\s+not|won'?t|will\s+not)\s+(?:need|want|require)\s+[^.;!\n]+/gi,
+        ""
       )
-    ) {
+      .replace(/,?\s*(?:and\s+)?\b(?:without|skip|exclude|avoid)\s+[^.;,!\n]+/gi, "")
+      .trim();
+
+    if (pureNegationOnly.test(sentence) && strippedNeg.length < 10) continue;
+    if (strippedNeg.length < 8) continue;
+
+    // Always use a quote guaranteed to exist verbatim in the original message
+    const exactQuote =
+      findExactVerbatimMatch(normalizedSource, strippedNeg) ??
+      findExactVerbatimMatch(normalizedSource, sentence);
+    if (!exactQuote) continue;
+
+    // Avoid duplicating a pure negation quote as a positive requirement
+    if (/\b(?:don'?t|do\s+not|won'?t)\s+(?:need|want|require)\b/i.test(exactQuote) && strippedNeg.length < 14) {
       continue;
     }
-    if (/^(hi|hello|hey)[!.,\s]*$/i.test(sentence)) continue;
 
-    // Only keep concise meaningful core statements (max 5 positive extracted items)
-    if (positiveReqIds.length >= 5) break;
-    const isShortGreeting = sentence.length < 14;
-    if (isShortGreeting) continue;
-
-    // Strip any embedded negation clause so positive card stays strictly positive
-    const positiveOnly = sentence
-      .replace(/,?\s*(?:and\s+)?\b(?:we\s+)?(?:don'?t|do\s+not|won'?t)\s+(?:need|want|require)\s+[^.;!\n]+/gi, "")
-      .replace(/^(hi|hello|hey)[!.,\s]+/i, "")
-      .trim();
-    if (positiveOnly.length < 10) continue;
-
-    const matchedQuote = findExactVerbatimMatch(source, positiveOnly) ?? findExactVerbatimMatch(source, sentence) ?? positiveOnly;
+    const displayText = exactQuote.replace(/^(hi|hello|hey)[!.,\s]+/i, "").trim();
     const titleSnippet =
-      positiveOnly.length > 56
-        ? `${positiveOnly.slice(0, 56).replace(/\s+\S*$/, "")}…`
-        : positiveOnly.replace(/[.!?]+$/, "");
+      displayText.length > 58
+        ? `${displayText.slice(0, 58).replace(/\s+\S*$/, "")}…`
+        : displayText.replace(/[.!?]+$/, "");
 
-    const mentionsBudget = Boolean(foundBudgetNumber && sentence.includes(foundBudgetNumber[0]));
+    const mentionsBudget = Boolean(foundBudgetToken && exactQuote.includes(foundBudgetToken));
+    const mentionsDeadline = Boolean(urgentDeadlineMatch && exactQuote.toLowerCase().includes(urgentDeadlineMatch[0].toLowerCase()));
 
     const id = pushReq({
       title: mentionsBudget
-        ? `Stated budget range (${foundBudgetNumber?.[0]})`
+        ? `Stated budget (${foundBudgetToken})`
         : titleSnippet,
-      evidenceQuote: matchedQuote,
+      evidenceQuote: exactQuote,
       isNegation: false,
-      explanation: `Extracted directly from the client's message for scope verification.`,
+      explanation: mentionsBudget
+        ? `Client stated an approximate budget of ${foundBudgetToken}. Confirm whether this includes hosting, domains, and third-party tools.`
+        : "Extracted directly from the client's message for scope verification.",
       classificationReason:
         "Explicitly mentioned in the original client request with verbatim evidence.",
       status: "CONFIRMED",
-      impact: mentionsBudget ? "High" : "Medium",
-      impactAreas: mentionsBudget ? ["budget"] : ["scope"],
+      impact: mentionsBudget || mentionsDeadline ? "High" : "Medium",
+      impactAreas: mentionsBudget
+        ? ["budget"]
+        : mentionsDeadline
+          ? ["timeline"]
+          : ["scope"],
     });
     positiveReqIds.push(id);
-    deliverables.push({
-      id: `del_${deliverables.length + 1}`,
-      title: mentionsBudget
-        ? "Scope proposal aligned to stated budget"
-        : `Deliverable: ${titleSnippet}`,
-      category: "core",
-    });
-  }
 
-  // 3. Extract vague / unclear wording
-  const unclearIds: string[] = [];
-  for (const entry of vagueWordMap) {
-    const idx = lower.indexOf(entry.word);
-    if (idx !== -1 && unclearIds.length < 4) {
-      const exact = findExactVerbatimMatch(source, entry.word);
-      const id = pushReq({
-        title: `Unclear term: "${exact ?? entry.word}"`,
-        evidenceQuote: exact ?? entry.word,
-        isNegation: false,
-        explanation: entry.reason,
-        classificationReason:
-          "Vague or non-measurable wording requires objective acceptance criteria.",
-        status: "UNCLEAR",
-        impact: entry.area === "timeline" || entry.area === "budget" ? "High" : "Medium",
-        impactAreas: [entry.area],
+    // Only turn actual feature/scope sentences into deliverables (not greetings/pure budget/meta lines)
+    if (!mentionsBudget && !pureMetaOnly.test(displayText) && displayText.length >= 12) {
+      deliverables.push({
+        id: `del_${deliverables.length + 1}`,
+        title: `Deliverable: ${titleSnippet}`,
+        category: mentionsDeadline ? "conditional" : "core",
       });
-      unclearIds.push(id);
     }
   }
 
-  // 4. Detect potential conflicts
-  if (hasTightBudget && matchedComplex) {
-    const budgetMatch = source.match(/\b(tight(?:\s+budget)?|low budget|small budget|limited budget|cheap|affordable)\b/i);
-    const budgetQuote = findExactVerbatimMatch(source, budgetMatch?.[0]);
-    conflicts.push({
-      id: "con_1",
-      title: `Constrained budget vs. ${matchedComplex.label}`,
-      description:
-        `The message combines a constrained budget expectation with ${matchedComplex.label}, which typically requires backend logic, integrations, or ongoing maintenance.`,
-      severity: "Critical",
-      impactAreas: ["budget", "scope", "technical"],
-      statementA: "Client signaled a constrained budget.",
-      quoteA: budgetQuote,
-      statementB: `Message requests ${matchedComplex.label}.`,
-      quoteB: matchedComplexQuote,
-      recommendation:
-        `Split the proposal into a lean Phase 1 MVP within budget and price ${matchedComplex.label} separately as Phase 2.`,
+  // Fallback if the user pasted a very terse/unusual prompt (never return empty!)
+  if (positiveReqIds.length === 0 && negatedTopics.length === 0) {
+    const snippet = normalizedSource.slice(0, 60).trim();
+    pushReq({
+      title: snippet.length >= 2 ? `Request: "${snippet}${normalizedSource.length > 60 ? "…" : ""}"` : "General web project request",
+      evidenceQuote: findExactVerbatimMatch(normalizedSource, snippet) ?? normalizedSource,
+      isNegation: false,
+      explanation:
+        "Brief or unstructured client message — clarify core goals, pages, budget, and target deadline before scoping.",
+      classificationReason: "Fallback extraction for short or non-standard client input.",
+      status: "UNCLEAR",
+      impact: "High",
+      impactAreas: ["scope"],
     });
   }
 
-  // 5. Missing essential dimensions
+  // 6. Extract vague / unclear wording WITH strict word boundaries (avoids "breakfast" -> "fast")
+  const vagueEntries: Array<{
+    regex: RegExp;
+    label: string;
+    reason: string;
+    area: "design" | "timeline" | "scope" | "budget";
+  }> = [
+    { regex: /\basap\b/i, label: "ASAP", reason: "No concrete launch date or milestone specified.", area: "timeline" },
+    { regex: /\bsoon\b/i, label: "soon", reason: "Open-ended timeframe without a hard deadline.", area: "timeline" },
+    { regex: /\bnext\s+month\b/i, label: "next month", reason: "Needs an exact calendar date and launch window.", area: "timeline" },
+    { regex: /\bnext\s+week\b/i, label: "next week", reason: "Aggressive window without confirmed asset/review dates.", area: "timeline" },
+    { regex: /\bmodern\b/i, label: "modern", reason: "Subjective design adjective — needs 2–3 reference examples.", area: "design" },
+    { regex: /\bminimal(?:ist)?\b/i, label: "minimal", reason: "Aesthetic direction needs visual references and spacing preferences.", area: "design" },
+    { regex: /\bclean\b/i, label: "clean", reason: "Subjective visual description without concrete UI references.", area: "design" },
+    { regex: /\bcozy\b/i, label: "cozy", reason: "Emotional tone — requires brand colors, typography, or imagery cues.", area: "design" },
+    { regex: /\bwarm\b/i, label: "warm", reason: "Subjective tone — needs visual examples or palette guidance.", area: "design" },
+    { regex: /\bsimple\b/i, label: "simple", reason: "Undefined scope boundary (page count, features, or CMS?).", area: "scope" },
+    { regex: /\beasy\s+to\s+use\b/i, label: "easy to use", reason: "Not measurable without defining target users or UX benchmarks.", area: "design" },
+    { regex: /\btight\b/i, label: "tight", reason: "Budget constraint lacks a numeric maximum amount.", area: "budget" },
+    { regex: /\bcheap\b/i, label: "cheap", reason: "Budget expectation is unspecified and subjective.", area: "budget" },
+    { regex: /\bfast\b/i, label: "fast", reason: "Could mean delivery speed or site performance — needs clarity.", area: "timeline" },
+    { regex: /\bmaybe\b/i, label: "maybe", reason: "Tentative language — decision not finalized.", area: "scope" },
+    { regex: /\beventually\b/i, label: "eventually", reason: "Deferred idea — confirm Phase 1 vs. Phase 2 scope.", area: "scope" },
+    { regex: /\bnice[- ]to[- ]have\b/i, label: "nice-to-have", reason: "Optional feature that needs explicit in/out-of-scope approval.", area: "scope" },
+  ];
+
+  const unclearIds: string[] = [];
+  for (const entry of vagueEntries) {
+    if (unclearIds.length >= 4) break;
+    const match = normalizedSource.match(entry.regex);
+    if (!match) continue;
+    const exact = findExactVerbatimMatch(normalizedSource, match[0]);
+    if (!exact) continue;
+    const id = pushReq({
+      title: `Unclear term: "${exact}"`,
+      evidenceQuote: exact,
+      isNegation: false,
+      explanation: entry.reason,
+      classificationReason:
+        "Vague or non-measurable wording requires objective acceptance criteria.",
+      status: "UNCLEAR",
+      impact: entry.area === "timeline" || entry.area === "budget" ? "High" : "Medium",
+      impactAreas: [entry.area],
+    });
+    unclearIds.push(id);
+  }
+
+  // 7. Conflict Detection (budget vs scope, deadline vs scope, late assets vs deadline)
+  if (hasTightBudget && matchedComplex) {
+    const budgetMatch =
+      normalizedSource.match(
+        /\b(tight(?:\s+budget)?|low\s+budget|small\s+budget|limited\s+budget|cheap|affordable)\b/i
+      ) || (foundBudgetToken ? [foundBudgetToken] : null);
+    const budgetQuote = findExactVerbatimMatch(normalizedSource, budgetMatch?.[0]);
+    conflicts.push({
+      id: `con_${conflicts.length + 1}`,
+      title: `Constrained budget vs. ${matchedComplex.label}`,
+      description: `The message pairs a ${foundBudgetToken ? `low budget (${foundBudgetToken})` : "tight budget"} with ${matchedComplex.label}, which typically requires backend engineering, integrations, QA, and ongoing maintenance.`,
+      severity: "Critical",
+      impactAreas: ["budget", "scope", "technical"],
+      statementA: foundBudgetToken
+        ? `Client stated a constrained budget of ${foundBudgetToken}.`
+        : "Client signaled a constrained budget.",
+      quoteA: budgetQuote,
+      statementB: `Message requests ${matchedComplex.label}.`,
+      quoteB: matchedComplexQuote,
+      recommendation: `Split into a lean Phase 1 MVP within budget and price ${matchedComplex.label} separately as Phase 2.`,
+    });
+  }
+
+  if (urgentDeadlineMatch && matchedComplex) {
+    const deadlineQuote = findExactVerbatimMatch(normalizedSource, urgentDeadlineMatch[0]);
+    conflicts.push({
+      id: `con_${conflicts.length + 1}`,
+      title: `Aggressive deadline ("${urgentDeadlineMatch[0]}") vs. ${matchedComplex.label}`,
+      description: `Delivering ${matchedComplex.label} within "${urgentDeadlineMatch[0]}" leaves minimal buffer for design approval, integrations, payment/security testing, and QA.`,
+      severity: "High",
+      impactAreas: ["timeline", "scope", "technical"],
+      statementA: `Client requested delivery "${urgentDeadlineMatch[0]}".`,
+      quoteA: deadlineQuote,
+      statementB: `Scope includes ${matchedComplex.label}.`,
+      quoteB: matchedComplexQuote,
+      recommendation:
+        "Confirm a realistic multi-week launch date or ship a simpler landing page / catalog MVP for the initial deadline.",
+    });
+  }
+
+  if (urgentDeadlineMatch && lateAssetMatch) {
+    const deadlineQuote = findExactVerbatimMatch(normalizedSource, urgentDeadlineMatch[0]);
+    const assetQuote = findExactVerbatimMatch(normalizedSource, lateAssetMatch[0]);
+    conflicts.push({
+      id: `con_${conflicts.length + 1}`,
+      title: "Urgent launch date vs. delayed content/photo handoff",
+      description:
+        "Final visual assets arriving after review or late in the cycle jeopardize QA, image optimization, and the target launch date.",
+      severity: "High",
+      impactAreas: ["timeline", "design"],
+      statementA: `Urgent launch expectation: "${urgentDeadlineMatch[0]}".`,
+      quoteA: deadlineQuote,
+      statementB: "Final assets/photos will be delivered later.",
+      quoteB: assetQuote,
+      recommendation:
+        "Set a strict asset-cutoff date and tie the final launch date to receipt of approved content.",
+    });
+  }
+
+  // 8. Missing essential dimensions + project-type checklist gaps
   const missingChecks: Array<{
     missing: boolean;
     title: string;
@@ -1142,27 +1289,27 @@ function buildDynamicDemoAnalysis(
     reason: string;
   }> = [
     {
-      missing: !foundBudgetNumber,
+      missing: !foundBudgetToken,
       title: "Exact numeric budget missing",
       explanation: "No fixed budget amount or ceiling was specified in the message.",
       impact: "Critical",
       areas: ["budget"],
-      question: "What is your target budget range and maximum ceiling for this project?",
+      question: "What is your target budget range and maximum ceiling (with currency) for this project?",
       priority: "Critical",
       reason: "Prevents over-scoping and helps tailor MVP options.",
     },
     {
-      missing: !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2}|202\d)\b/i.test(source),
+      missing: !/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2}|202\d)\b/i.test(normalizedSource),
       title: "Exact calendar launch date missing",
       explanation: "No firm calendar launch date or review milestones were confirmed.",
       impact: "High",
       areas: ["timeline"],
-      question: "What is the exact target launch date, and are there any hard deadlines?",
+      question: "What is the exact target launch date, and are there any hard event deadlines?",
       priority: "Critical",
       reason: "Required to schedule design, development, and client review sprints.",
     },
     {
-      missing: !/\b(revision|revisions|rounds? of feedback)\b/i.test(source),
+      missing: !/\b(revision|revisions|rounds? of feedback)\b/i.test(normalizedSource),
       title: "Revision terms not specified",
       explanation: "Number of included design/copy revision rounds is unstated.",
       impact: "High",
@@ -1174,18 +1321,20 @@ function buildDynamicDemoAnalysis(
     {
       missing:
         !isExcluded("payment") &&
-        !/\b(stripe|paypal|razorpay|cash on delivery|bank transfer|no payment|online payment)\b/i.test(source) &&
-        /\b(order|shop|store|buy|sell|book|purchase|e-?commerce)\b/i.test(source),
+        !/\b(stripe|paypal|razorpay|upi|cash on delivery|bank transfer|no payment|online payment)\b/i.test(
+          normalizedSource
+        ) &&
+        /\b(order|shop|store|buy|sell|book|purchase|e-?commerce|checkout)\b/i.test(normalizedSource),
       title: "Payment method not defined",
       explanation: "Transactional features are mentioned without naming how payments will be handled.",
       impact: "Critical",
       areas: ["technical", "budget", "scope"],
-      question: "Which payment method or provider do you want to support (e.g., Stripe, Razorpay, PayPal, or offline)?",
+      question: "Which payment method or provider do you want to support (e.g., Stripe, Razorpay, UPI, PayPal, or offline)?",
       priority: "Critical",
       reason: "Directly impacts checkout complexity and compliance requirements.",
     },
     {
-      missing: !/\b(host|hosting|domain|vercel|netlify|wordpress|webflow|shopify)\b/i.test(source),
+      missing: !/\b(host|hosting|domain|vercel|netlify|render|wordpress|webflow|shopify|wix)\b/i.test(normalizedSource),
       title: "Hosting, domain & CMS ownership missing",
       explanation: "No mention of existing domain, hosting provider, or whether the client needs to self-edit content.",
       impact: "Medium",
@@ -1197,38 +1346,47 @@ function buildDynamicDemoAnalysis(
   ];
 
   // Add domain-specific checklist gaps not already covered
-  if (effectiveType === "ecommerce" && !/\b(sku|variant|size|color|how many products|catalog size)\b/i.test(source)) {
+  if (
+    effectiveType === "ecommerce" &&
+    !/\b(sku|variant|size|color|how many products|catalog size)\b/i.test(normalizedSource)
+  ) {
     pushReq({
       category: "E-Commerce Checklist",
       title: "Product count & variant structure missing",
       evidenceQuote: null,
       isNegation: false,
       explanation: `${typeMeta.shortLabel} checklist item: no mention of total product count, sizes, colors, or categories.`,
-      classificationReason: "Inferred missing item from selected E-Commerce checklist.",
+      classificationReason: "Inferred missing item from E-Commerce checklist.",
       status: "MISSING",
       impact: "High",
       impactAreas: ["scope", "timeline"],
     });
-  } else if (effectiveType === "portfolio" && !/\b(\d+\s*(projects|case studies|homes|works))\b/i.test(source)) {
+  } else if (
+    effectiveType === "portfolio" &&
+    !/\b(\d+\s*(?:projects?|case studies|homes?|works?))\b/i.test(normalizedSource)
+  ) {
     pushReq({
       category: "Portfolio Checklist",
       title: "Case study count & gallery scope missing",
       evidenceQuote: null,
       isNegation: false,
       explanation: `${typeMeta.shortLabel} checklist item: number of portfolio items and layout depth is unstated.`,
-      classificationReason: "Inferred missing item from selected Portfolio checklist.",
+      classificationReason: "Inferred missing item from Portfolio checklist.",
       status: "MISSING",
       impact: "Medium",
       impactAreas: ["scope", "design"],
     });
-  } else if (effectiveType === "saas" && !/\b(pricing|tier|plan|trial|waitlist|demo)\b/i.test(source)) {
+  } else if (
+    effectiveType === "saas" &&
+    !/\b(pricing|tier|plan|trial|waitlist|demo)\b/i.test(normalizedSource)
+  ) {
     pushReq({
       category: "SaaS Checklist",
       title: "Pricing tiers & primary conversion flow missing",
       evidenceQuote: null,
       isNegation: false,
       explanation: `${typeMeta.shortLabel} checklist item: primary CTA (trial, waitlist, demo) and pricing presentation are unspecified.`,
-      classificationReason: "Inferred missing item from selected SaaS checklist.",
+      classificationReason: "Inferred missing item from SaaS checklist.",
       status: "MISSING",
       impact: "High",
       impactAreas: ["scope", "technical"],
@@ -1302,35 +1460,41 @@ function buildDynamicDemoAnalysis(
     });
   }
 
-  // Derive a clean short title
-  const words = source
+  const lower = normalizedSource.toLowerCase();
+  const words = normalizedSource
     .replace(/^(hi|hello|hey)[!.,\s]+/i, "")
     .split(/\s+/)
     .slice(0, 6)
     .join(" ")
-    .replace(/[,.;:!?]+$/, "");
+    .replace(/[,.;:!?]+$/, "")
+    .slice(0, 90);
 
-  const projectTitle =
+  const projectTitle = (
     projectHint?.trim() ||
     (lower.includes("portfolio")
       ? "Portfolio Website Brief"
       : lower.includes("bakery")
         ? "Bakery Website Brief"
-        : lower.includes("e-commerce") || lower.includes("ecommerce") || lower.includes("store")
-          ? "E-Commerce Website Brief"
-          : words.length > 4
-            ? `${words}…`
-            : "Client Project Brief");
+        : lower.includes("cafe") || lower.includes("coffee")
+          ? "Cafe Website Brief"
+          : lower.includes("restaurant")
+            ? "Restaurant Website Brief"
+            : lower.includes("e-commerce") || lower.includes("ecommerce") || lower.includes("store")
+              ? "E-Commerce Website Brief"
+              : words.length > 4
+                ? `${words}…`
+                : "Client Project Brief")
+  ).slice(0, 120);
 
   return {
     projectTitle,
-    projectOverview: `Demo-mode analysis of the submitted client request. Identified ${
+    projectOverview: `Structured analysis (${typeMeta.shortLabel} checklist) of the submitted client request. Identified ${
       requirements.filter((r) => r.status === "CONFIRMED").length
     } confirmed statement(s) (including ${negatedTopics.length} explicit exclusion(s)), ${
       requirements.filter((r) => r.status === "UNCLEAR").length
     } unclear item(s), ${
       requirements.filter((r) => r.status === "MISSING").length
-    } missing decision(s), and ${conflicts.length} conflict(s). Connect GEMINI_API_KEY for full semantic AI reasoning.`,
+    } missing decision(s), and ${conflicts.length} conflict(s). Connect GEMINI_API_KEY on the server for full semantic AI reasoning.`,
     clientIntentSummary:
       negatedTopics.length > 0
         ? `Client outlined project scope and explicitly excluded: ${negatedTopics.join(", ")}.`

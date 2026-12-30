@@ -118,9 +118,15 @@ export function FinalBriefView({
           questions: brief.questions,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Could not draft brief.");
-      const sections = data.sections as DraftBriefSections;
+      const text = await res.text();
+      let data: { error?: string; mode?: string; warning?: string; sections?: DraftBriefSections } | null = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        throw new Error("Server returned an unexpected response. Please try again.");
+      }
+      if (!res.ok || !data?.sections) throw new Error(data?.error || "Could not draft brief.");
+      const sections = data.sections;
       onUpdateBrief(
         {
           finalObjective: sections.finalObjective,
